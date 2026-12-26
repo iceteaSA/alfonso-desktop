@@ -10,6 +10,8 @@ mod kinds;
 pub(crate) use kinds::{PartColours, step_json, syntax_theme};
 
 #[cfg(test)]
+mod contrast;
+#[cfg(test)]
 pub(crate) mod fence;
 
 /// A colour in gamma-encoded sRGB, each channel from 0 to 1, opaque.
@@ -791,9 +793,18 @@ impl Palette {
         } else {
             (Srgb::rgb(0xfff1ae), Srgb::rgb(0xfbd36b))
         };
-        let hue = accent_hue(accent);
+        // Blue and Violet were chosen on light sheets. A dark theme lifts them
+        // until their marks and words stand out on its lightest fill too.
+        let lifted = |hue, ratio| {
+            if theme.dark {
+                readable(hue, theme.secondary, ratio)
+            } else {
+                hue
+            }
+        };
+        let hue = accent_hue(accent).map(|hue| lifted(hue, 3.));
         let mark = hue.or(theme.mark).unwrap_or(ink);
-        let readable_ink = hue.map_or(mark, |hue| readable(hue, sheet, 4.5));
+        let readable_ink = hue.map_or(mark, |hue| readable(lifted(hue, 4.5), sheet, 4.5));
         let link = hue.map_or(theme.link.unwrap_or(ink), |_| readable_ink);
         // What waits on the person: its small words, its strongest mark, the
         // ground and outline of its card, and the quiet pair of the two.
