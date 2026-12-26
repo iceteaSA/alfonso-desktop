@@ -420,7 +420,7 @@ pub const SETUP_ENTRIES: [crate::setup::inputs::Entry; 2] = [
     crate::setup::inputs::Entry::RunAgain,
 ];
 pub const THEME_LABEL: &str = "Theme";
-pub const THEMES: [Theme; 2] = [Theme::Light, Theme::Warm];
+pub const THEMES: [Theme; 3] = [Theme::Light, Theme::Warm, Theme::Dark];
 pub const ACCENT_LABEL: &str = "Accent";
 pub const ACCENT_DESCRIPTION: &str =
     "The color of what is picked, of the keyboard's ring and of links.";
@@ -431,6 +431,7 @@ pub fn theme_name(theme: Theme) -> &'static str {
     match theme {
         Theme::Light => "Light",
         Theme::Warm => "Warm",
+        Theme::Dark => "Dark",
     }
 }
 

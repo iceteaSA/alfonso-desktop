@@ -169,6 +169,11 @@ pub struct Theme {
     pub success: Srgb,
     /// The sheet that dims the window behind a dialog.
     pub overlay: Color,
+    /// What is picked, the main button and the keyboard ring while Ink is
+    /// the accent; none means the ink itself.
+    pub mark: Option<Srgb>,
+    /// A link's words while Ink is the accent; none means the ink itself.
+    pub link: Option<Srgb>,
 }
 
 impl Theme {
@@ -176,6 +181,7 @@ impl Theme {
         match choice {
             alfonso_core::appearance::Theme::Light => Self::DEFAULT_LIGHT,
             alfonso_core::appearance::Theme::Warm => Self::WARM_LIGHT,
+            alfonso_core::appearance::Theme::Dark => Self::DARK,
         }
     }
 
@@ -217,6 +223,8 @@ impl Theme {
             b: 0.,
             a: 0.05,
         },
+        mark: None,
+        link: None,
     };
 
     pub const WARM_LIGHT: Theme = Theme {
@@ -232,6 +240,47 @@ impl Theme {
         primary: Srgb::rgb(0x1c1b19),
         ring: Srgb::rgb(0xa19c94),
         ..Theme::DEFAULT_LIGHT
+    };
+
+    /// Matte blue-grey surfaces over a near-black ground, with one pale
+    /// blue for what is picked. Amber, red and green are for signs only.
+    pub const DARK: Theme = Theme {
+        dark: true,
+        foreground: Srgb::rgb(0xe8eef4),
+        background: Srgb::rgb(0x0c0e12),
+        popover: Srgb::rgb(0x15181d),
+        muted: Srgb::rgb(0x1f242b),
+        muted_foreground: Srgb::rgb(0x96a3b1),
+        table_head: Srgb::rgb(0x1f242b),
+        table_hover: Srgb::rgb(0x1f242b),
+        secondary: Srgb::rgb(0x2a3039),
+        border: Srgb::rgb(0x353c47),
+        primary: Srgb::rgb(0xcfebff),
+        ring: Srgb::rgb(0xcfebff),
+        blue: Srgb::rgb(0x86b9d9),
+        cyan: Srgb::rgb(0xa9ebff),
+        magenta: Srgb::rgb(0xbfb8d9),
+        yellow: Srgb::rgb(0xffc777),
+        red: Srgb::rgb(0xff8a8a),
+        green: Srgb::rgb(0x9ed58e),
+        light_hues: Hues {
+            blue: Srgb::rgb(0x86b9d9),
+            red: Srgb::rgb(0xff8a8a),
+            magenta: Srgb::rgb(0xbfb8d9),
+            yellow: Srgb::rgb(0xffc777),
+            green: Srgb::rgb(0x9ed58e),
+            cyan: Srgb::rgb(0xa9ebff),
+        },
+        danger: Srgb::rgb(0xff8a8a),
+        success: Srgb::rgb(0x9ed58e),
+        overlay: Color {
+            r: 0.,
+            g: 0.,
+            b: 0.,
+            a: 0.55,
+        },
+        mark: Some(Srgb::rgb(0xcfebff)),
+        link: Some(Srgb::rgb(0xa9ebff)),
     };
 }
 
@@ -382,8 +431,10 @@ pub struct Palette {
     pub chat_seal: Color,
     pub context_hatch: Color,
     /// The frosted glass of the round button that jumps to a conversation's
-    /// newest message. White in every theme, so the blurred conversation
-    /// behind it reads as frosted rather than tinted.
+    /// newest message. White in the light themes, so the blurred
+    /// conversation behind it reads as frosted rather than tinted; in a
+    /// dark one white would be the brightest thing in the window, so the
+    /// glass takes the quietest fill.
     pub newest_round_glass: Color,
     /// The Analytics link keeps its original blue when Ink is chosen.
     pub analytics_more: Color,
@@ -720,7 +771,14 @@ impl Palette {
         } else {
             Srgb::from_hsl(h, s, (l - 4. / 255.).max(0.))
         };
-        let ink_2 = mix(fg, bg, 0.29);
+        // The same share of the ground makes an ink harder to read on a dark
+        // ground than on a light one, so a dark theme mixes in less of it.
+        let (second, faint) = if theme.dark {
+            (0.17, 0.7)
+        } else {
+            (0.29, 0.79)
+        };
+        let ink_2 = mix(fg, bg, second);
         // One green and one red for every pane: the green of a cached step
         // is the green of a finished item and of a quota with room left.
         let good = mix(theme.green, fg, 0.2);
@@ -734,8 +792,32 @@ impl Palette {
             (Srgb::rgb(0xfff1ae), Srgb::rgb(0xfbd36b))
         };
         let hue = accent_hue(accent);
-        let mark = hue.unwrap_or(ink);
-        let readable_ink = hue.map_or(ink, |hue| readable(hue, sheet, 4.5));
+        let mark = hue.or(theme.mark).unwrap_or(ink);
+        let readable_ink = hue.map_or(mark, |hue| readable(hue, sheet, 4.5));
+        let link = hue.map_or(theme.link.unwrap_or(ink), |_| readable_ink);
+        // What waits on the person: its small words, its strongest mark, the
+        // ground and outline of its card, and the quiet pair of the two.
+        let (ask_ink, ask_mark, ask_wash, ask_rule, ask_wash_quiet, ask_rule_quiet) = if theme.dark
+        {
+            let over = |share| mix(theme.yellow, sheet, share);
+            (
+                theme.yellow,
+                theme.yellow,
+                over(0.9),
+                over(0.65),
+                over(0.95),
+                over(0.82),
+            )
+        } else {
+            (
+                amber,
+                Srgb::rgb(0xd67f24),
+                Srgb::rgb(0xfff3e1),
+                Srgb::rgb(0xf4d5b0),
+                Srgb::rgb(0xfff9f1),
+                Srgb::rgb(0xf7e6d0),
+            )
+        };
         // Keep the label readable even when the accent is already close to
         // the contrast limit. Pressing moves away from the label's colour.
         let deepest = if theme.dark {
@@ -779,7 +861,7 @@ impl Palette {
             ink: mix(fg, sheet, ease).color(),
             ink_2: ink_2.color(),
             ink_3: theme.muted_foreground.color(),
-            ink_4: mix(fg, bg, 0.79).color(),
+            ink_4: mix(fg, bg, faint).color(),
             page_note: on_page(theme.muted_foreground),
             page_warning: on_page(theme.yellow),
             page_error: on_page(theme.red),
@@ -793,33 +875,33 @@ impl Palette {
             action_rule: mix(sheet, ink, 0.25).color(),
             main_ink: sheet.color(),
             notice_main_fill: hue.map_or(theme.primary, |_| readable_ink).color(),
-            control_ring: hue.unwrap_or(theme.ring).color(),
+            control_ring: hue.or(theme.mark).unwrap_or(theme.ring).color(),
             item_ring: mark.color(),
             ground_rule: mix(paper, fg, 0.14).color(),
             pane_rule: mix(paper, fg, 0.06).color(),
             picked_mark: mark.color(),
             picked_wash: mix(mark, sheet, if hue.is_some() { 0.90 } else { 0.93 }).color(),
             picked_rule: hue
-                .map_or(mix(ink, sheet, 0.5), |_| {
+                .map_or(mix(mark, sheet, 0.5), |_| {
                     picked_outline(readable_ink, sheet, rule, theme.border)
                 })
                 .color(),
             picked_rule_strong: mark.color(),
-            picked_rule_soft: hue.map_or(mix(ink, sheet, 0.8), |_| edge).color(),
+            picked_rule_soft: hue.map_or(mix(mark, sheet, 0.8), |_| edge).color(),
             active_filter_rule: hue.map_or(rule, |_| edge).color(),
-            link_ink: readable_ink.color(),
+            link_ink: link.color(),
             neutral_wash: mix(ink, sheet, 0.93).color(),
             neutral_rule: mix(ink, sheet, 0.8).color(),
             text_selection: ink.color().alpha(0.2),
             found_text: readable(found_text, ink, 4.5).color(),
             found_current: readable(found_current, ink, 4.5).color(),
             ask: theme.yellow.color(),
-            ask_ink: amber.color(),
-            ask_mark: Srgb::rgb(0xd67f24).color(),
-            ask_wash: Srgb::rgb(0xfff3e1).color(),
-            ask_rule: Srgb::rgb(0xf4d5b0).color(),
-            ask_wash_quiet: Srgb::rgb(0xfff9f1).color(),
-            ask_rule_quiet: Srgb::rgb(0xf7e6d0).color(),
+            ask_ink: ask_ink.color(),
+            ask_mark: ask_mark.color(),
+            ask_wash: ask_wash.color(),
+            ask_rule: ask_rule.color(),
+            ask_wash_quiet: ask_wash_quiet.color(),
+            ask_rule_quiet: ask_rule_quiet.color(),
             info: info.color(),
             info_wash: mix(info, sheet, 0.84).color(),
             info_rule: mix(info, sheet, 0.45).color(),
@@ -832,7 +914,7 @@ impl Palette {
             bar_bad: theme.red.color(),
             overlay: theme.overlay,
             control_rule: ink.color().alpha(0.25),
-            attachment_shadow: Color::BLACK.alpha(0.05),
+            attachment_shadow: Color::BLACK.alpha(if theme.dark { 0.3 } else { 0.05 }),
             pane_letter_ink: Color::WHITE,
             package_logo_ground: Color::WHITE,
             room_named_ink: Color::WHITE,
@@ -840,8 +922,12 @@ impl Palette {
             chat_sunken: mix(sheet, ink, 0.03).color(),
             chat_hover: mix(sheet, ink, 0.06).color(),
             chat_seal: Srgb::rgb(0xe2_54_26).color(),
-            context_hatch: Color::WHITE.alpha(0.55),
-            newest_round_glass: Color::WHITE.alpha(0.62),
+            context_hatch: Color::WHITE.alpha(if theme.dark { 0.12 } else { 0.55 }),
+            newest_round_glass: if theme.dark {
+                theme.secondary.color().alpha(0.72)
+            } else {
+                Color::WHITE.alpha(0.62)
+            },
             analytics_more: hue.map_or(hues.blue, |_| readable_ink).color(),
             diff_removed: (theme.red.color().alpha(0.08), theme.red.color().alpha(0.24)),
             diff_added: (good.color().alpha(0.10), good.color().alpha(0.28)),

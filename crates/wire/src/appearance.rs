@@ -35,6 +35,7 @@ pub enum Theme {
     #[default]
     Light,
     Warm,
+    Dark,
 }
 
 impl Theme {
@@ -43,6 +44,7 @@ impl Theme {
         match word {
             "light" => Some(Self::Light),
             "warm" => Some(Self::Warm),
+            "dark" => Some(Self::Dark),
             _ => None,
         }
     }

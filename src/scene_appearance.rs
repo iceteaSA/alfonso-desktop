@@ -36,7 +36,7 @@ pub(super) fn from_args(args: &[String]) -> Result<Appearance, &'static str> {
             args,
             "--sample-theme",
             Theme::from_word,
-            "--sample-theme expects light or warm.",
+            "--sample-theme expects light, warm or dark.",
         )?
         .unwrap_or_default(),
         ..Appearance::default()
@@ -47,7 +47,7 @@ pub(super) fn print_usage_with_runes_help() {
     // Rune prints its own options and exits on --help inside extra_args.
     if std::env::args_os().any(|arg| arg == "--help" || arg == "-h") {
         println!(
-            "Alfonso options:\n  --sample             Draw the design sample without connecting\n  --accent ink|blue|violet  Override the accent with --sample\n  --sample-theme light|warm  Override the theme with --sample\n"
+            "Alfonso options:\n  --sample             Draw the design sample without connecting\n  --accent ink|blue|violet  Override the accent with --sample\n  --sample-theme light|warm|dark  Override the theme with --sample\n"
         );
     }
 }
@@ -88,7 +88,7 @@ mod tests {
                 ..Appearance::default()
             })
         );
-        assert!(parse(&["--sample", "--sample-theme", "dark"]).is_err());
+        assert!(parse(&["--sample", "--sample-theme", "dusk"]).is_err());
         assert!(parse(&["--sample-theme"]).is_err());
     }
 }

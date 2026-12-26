@@ -21,9 +21,9 @@ fn kit(theme: &Theme, p: &Palette) -> Kit {
         PaletteSeed {
             bg: theme.background.color(),
             fg: theme.foreground.color(),
-            accent: p.accent_swatch(p.accent),
+            accent: p.picked_mark,
         },
-        if p.accent == Accent::Ink {
+        if p.accent == Accent::Ink && theme.mark.is_none() {
             PaletteFocus::Ink
         } else {
             PaletteFocus::Custom(p.item_ring)
