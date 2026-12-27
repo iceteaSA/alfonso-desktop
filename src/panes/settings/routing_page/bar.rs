@@ -282,7 +282,7 @@ pub(in crate::panes::settings) fn bar(s: &InWindow, pane: u64, fit: Fit) -> Opti
         .fill(p.raised)
         .border(1., p.control_rule)
         .border_layout()
-        .shadow(SHADOW_Y, SHADOW_BLUR, p.ink.alpha(SHADOW))
+        .shadow(SHADOW_Y, SHADOW_BLUR, p.shadow.alpha(SHADOW))
         .child(said)
         .children(bar.again.map(|failed| try_again(p, pane, failed)))
         .children(discard(p, pane, &bar.discard))

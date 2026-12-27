@@ -150,7 +150,7 @@ pub(super) fn body(s: &InWindow, tasks: El, runs: El) -> El {
                 .max_w(TASKS_MOST)
                 .h_full()
                 .min_h(0.)
-                .fill(s.palette.sheet_2)
+                .fill(s.palette.recessed)
                 .role("group")
                 .label(title)
                 .child(tasks),

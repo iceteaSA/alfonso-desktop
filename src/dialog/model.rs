@@ -1220,7 +1220,7 @@ pub(crate) fn providers(s: &InWindow, lines: &[Provider<'_>], counted: bool, act
         .px(PROVIDERS_SIDE)
         .pb(S10)
         .gap(1.)
-        .fill(p.sheet_2)
+        .fill(p.recessed)
         .border_sides([0., 1., 0., 0.], p.rule)
         .border_layout()
         .role("radiogroup")

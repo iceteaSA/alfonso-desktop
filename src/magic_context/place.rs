@@ -742,7 +742,7 @@ fn split(s: &InWindow) -> El {
                 .min_w(0.)
                 .min_h(0.)
                 .h_full()
-                .fill(s.palette.sheet_2)
+                .fill(s.palette.recessed)
                 .child(list),
         )
         .child(el().w(1.).h_full().fill(s.palette.rule))

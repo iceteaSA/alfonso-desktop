@@ -11,10 +11,11 @@ fn ratio(a: Color, b: Color) -> f32 {
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
-fn grounds(p: &Palette) -> [Named; 8] {
+fn grounds(p: &Palette) -> [Named; 9] {
     [
         ("sheet", p.sheet),
         ("paper", p.paper),
+        ("recessed", p.recessed),
         ("sheet_2", p.sheet_2),
         ("sheet_3", p.sheet_3),
         ("raised", p.raised),

@@ -255,7 +255,7 @@ fn track(along: f32, on: bool, p: &Palette) -> El {
         .fill(p.raised)
         .border(KNOB_RING, if on { p.ink } else { p.ink_4 })
         .border_layout()
-        .shadow(1., 3., p.ink.alpha(KNOB_SHADOW))
+        .shadow(1., 3., p.shadow.alpha(KNOB_SHADOW))
         .a11y_hidden();
     row()
         .w_full()

@@ -905,7 +905,7 @@ pub(super) fn card_face(
         // one moves nothing.
         .border(1., if ringed { p.picked_rule } else { p.sheet })
         .border_layout()
-        .shadow(1., 3., p.ink.alpha(0.07))
+        .shadow(1., 3., p.shadow.alpha(0.07))
         .child(
             row()
                 .w_full()

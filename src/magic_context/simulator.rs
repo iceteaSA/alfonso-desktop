@@ -185,7 +185,7 @@ fn side(s: &InWindow, picked: Option<&Picked>) -> El {
         .max_w(SIDE_MOST)
         .min_w(0.)
         .min_h(0.)
-        .fill(p.sheet_2)
+        .fill(p.recessed)
         .scroll(ScrollSpec::default())
         .child(
             col()
@@ -241,7 +241,7 @@ fn edged(s: &App, control: El, marked: bool) -> El {
         .border_layout()
         .radius(RADIUS_CONTROL)
         .fill(p.sheet)
-        .shadow(1., 2., p.ink.alpha(0.05))
+        .shadow(1., 2., p.shadow.alpha(0.05))
         .child(control.w_full().h_full())
 }
 

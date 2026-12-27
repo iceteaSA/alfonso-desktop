@@ -563,7 +563,7 @@ pub(super) fn draw(s: &InWindow, view: &Opened, [wide, high]: [f32; 2]) -> Frame
                     .min_w(0.)
                     .h_full()
                     .min_h(0.)
-                    .fill(p.sheet_2)
+                    .fill(p.recessed)
                     .role("group")
                     .label("Step details")
                     .selection_enabled(!s.windows.get(window).gate.looks_only())

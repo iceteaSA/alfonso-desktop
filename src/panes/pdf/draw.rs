@@ -74,7 +74,7 @@ fn paper(s: &InWindow, preview: &Preview, view: Option<&View>, place: Place) -> 
         .min_w(0.)
         .min_h(0.)
         .clip_soft(0.)
-        .fill(p.sheet_2)
+        .fill(p.recessed)
         .on_layout_tx(move |s: &mut App, [_, _, w, h], tx| {
             super::resize(s, place, key, (w, h), tx);
         });

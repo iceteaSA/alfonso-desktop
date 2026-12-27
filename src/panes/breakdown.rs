@@ -491,7 +491,6 @@ mod tests {
     // colour in the bar. Every two parts must differ by enough to tell apart.
     #[test]
     fn no_two_parts_look_alike() {
-        let swatches = PartColours::swatches(&Palette::of(&Theme::DEFAULT_LIGHT));
         let parts = [
             "system_prompt",
             "history_summaries",
@@ -508,16 +507,19 @@ mod tests {
             "notices",
             "notes",
         ];
-        // In steps of an 8-bit channel, as a screen shows them.
-        let channels = |part: &str| {
-            let swatch = swatches[PartColours::index(part)];
-            [swatch.r, swatch.g, swatch.b].map(|channel| (channel * 255.).round() as i32)
-        };
-        for (i, a) in parts.into_iter().enumerate() {
-            for b in parts.into_iter().skip(i + 1) {
-                let (x, y) = (channels(a), channels(b));
-                let apart = (0..3).map(|c| (x[c] - y[c]).abs()).max().unwrap();
-                assert!(apart >= 30, "{a} and {b} differ by {apart} at most");
+        for theme in [Theme::DEFAULT_LIGHT, Theme::DARK] {
+            let swatches = PartColours::swatches(&Palette::of(&theme));
+            // In steps of an 8-bit channel, as a screen shows them.
+            let channels = |part: &str| {
+                let swatch = swatches[PartColours::index(part)];
+                [swatch.r, swatch.g, swatch.b].map(|channel| (channel * 255.).round() as i32)
+            };
+            for (i, a) in parts.into_iter().enumerate() {
+                for b in parts.into_iter().skip(i + 1) {
+                    let (x, y) = (channels(a), channels(b));
+                    let apart = (0..3).map(|c| (x[c] - y[c]).abs()).max().unwrap();
+                    assert!(apart >= 30, "{a} and {b} differ by {apart} at most");
+                }
             }
         }
     }

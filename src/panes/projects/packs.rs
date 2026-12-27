@@ -760,7 +760,7 @@ pub(super) fn picker(s: &InWindow, pane: u64, picker: &PackPicker) -> El {
         .fill(p.sheet)
         .border(1., p.rule)
         .border_layout()
-        .shadow(1., 3., p.ink.alpha(0.07))
+        .shadow(1., 3., p.shadow.alpha(0.07))
         .children(picker.other_kind.as_ref().map(|words| {
             line(words, 12., REGULAR, p.ink_2)
                 .key("projects-pack-other-kind")

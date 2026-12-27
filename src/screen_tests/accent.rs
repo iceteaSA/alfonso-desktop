@@ -382,7 +382,10 @@ fn appearance_tab_visits_both_groups_and_the_input_dropdowns_before_moving_to_th
         .iter()
         .find(|(_, node)| node.role() == Role::RadioGroup && node.label() == Some("Theme"))
         .expect("Theme radio group");
-    assert_eq!(theme.size_of_set(), Some(2));
+    assert_eq!(
+        theme.size_of_set(),
+        Some(alfonso_core::panes::settings::THEMES.len())
+    );
     let (_, warm) = tree
         .nodes
         .iter()

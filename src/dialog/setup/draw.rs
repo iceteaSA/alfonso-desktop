@@ -274,7 +274,7 @@ pub(super) fn parts(s: &App, opened: &Opened, state: &SetupState) -> El {
         .w(PARTS)
         .h_full()
         .min_h(0.)
-        .fill(p.sheet_2)
+        .fill(p.recessed)
         .border_sides([0., 1., 0., 0.], p.rule)
         .border_layout()
         // The heading stays put above the list, which scrolls under it,

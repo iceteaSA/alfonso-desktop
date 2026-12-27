@@ -233,7 +233,11 @@ mod tests {
             ("blue", Accent::Blue),
             ("violet", Accent::Violet),
         ] {
-            for (theme_word, theme) in [("light", Theme::Light), ("warm", Theme::Warm)] {
+            for (theme_word, theme) in [
+                ("light", Theme::Light),
+                ("warm", Theme::Warm),
+                ("dark", Theme::Dark),
+            ] {
                 let bytes =
                     format!(r#"{{"theme":"{theme_word}","accent":"{word}","icon":"automatic"}}"#);
                 let expected = Appearance {

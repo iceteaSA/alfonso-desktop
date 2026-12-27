@@ -571,7 +571,7 @@ pub fn floating(panel: El, p: &Palette, radius: f32) -> El {
         y,
         blur,
         spread,
-        color: p.ink.alpha(strength),
+        color: p.shadow.alpha(strength),
         ..Shadow::default()
     };
     panel
@@ -579,7 +579,11 @@ pub fn floating(panel: El, p: &Palette, radius: f32) -> El {
         .radius(radius)
         .box_shadow(shadow(10., 24., -6., 0.16))
         .box_shadow(shadow(2., 6., 0., 0.07))
-        .box_shadow(shadow(0., 0., 1., 0.04))
+        .box_shadow(Shadow {
+            spread: 1.,
+            color: p.floating_ring,
+            ..Shadow::default()
+        })
 }
 
 /// The track of a choice between a few views of one list, where the app
@@ -683,7 +687,7 @@ pub fn key_cap_in(key: impl Into<String>, ink: Color, p: &Palette) -> El {
         .box_shadow(Shadow {
             y: 1.,
             blur: 1.,
-            color: p.ink.alpha(0.13),
+            color: p.shadow.alpha(0.13),
             ..Shadow::default()
         })
         .border_layout()

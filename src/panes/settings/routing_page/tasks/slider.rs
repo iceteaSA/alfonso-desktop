@@ -154,7 +154,7 @@ pub(super) fn slider(s: &InWindow, pane: u64, dial: &Dial, track: f32, look: Loo
         .fill(p.raised)
         .border(THUMB_RING, if look.pending { p.ink_4 } else { p.ink })
         .border_layout()
-        .shadow(SHADOW_Y, SHADOW_BLUR, p.ink.alpha(SHADOW));
+        .shadow(SHADOW_Y, SHADOW_BLUR, p.shadow.alpha(SHADOW));
     let mut face = el()
         .key(key.clone())
         .w_full()

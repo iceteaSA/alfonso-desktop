@@ -91,7 +91,7 @@ pub(crate) fn view(s: &InWindow, cx: &Cx<App>) -> Option<El> {
         .box_shadow(rune::Shadow {
             y: 1.,
             blur: 2.,
-            color: p.ink.alpha(0.04),
+            color: p.shadow.alpha(0.04),
             ..rune::Shadow::default()
         })
         .clip_rounded(RADIUS_PANEL);

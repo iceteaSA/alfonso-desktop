@@ -511,7 +511,7 @@ mod appearance_tests {
         };
         assert_eq!(step_nav(&pages, &project, -1), Page::Updates);
         assert_eq!(step_nav(&pages, &project, 1), Page::Appearance);
-        assert_eq!(THEMES.map(theme_name), ["Light", "Warm"]);
+        assert_eq!(THEMES.map(theme_name), ["Light", "Warm", "Dark"]);
         assert_eq!(ACCENTS.map(accent_name), ["Ink", "Blue", "Violet"]);
         assert_eq!(accent_key(Accent::Ink, Key::Right), Some(Accent::Blue));
         assert_eq!(accent_key(Accent::Blue, Key::Right), Some(Accent::Violet));

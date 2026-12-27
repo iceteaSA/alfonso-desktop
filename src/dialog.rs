@@ -1899,8 +1899,8 @@ fn draw_one(
         .w(width)
         .max_h(tallest)
         .radius(FRAME_RADIUS)
-        .box_shadow(shadow(10., 30., -6., p.ink.alpha(0.22)))
-        .box_shadow(shadow(3., 8., 0., p.ink.alpha(0.08)))
+        .box_shadow(shadow(10., 30., -6., p.shadow.alpha(0.22)))
+        .box_shadow(shadow(3., 8., 0., p.shadow.alpha(0.08)))
         .box_shadow(shadow(0., 0., 1., p.ink.alpha(0.08)))
         .child(panel);
     // A step's content mounts whole and plays its own entrance; the box

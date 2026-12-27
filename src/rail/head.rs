@@ -222,7 +222,7 @@ fn open(s: &InWindow) -> El {
         .box_shadow(rune::Shadow {
             y: 1.,
             blur: 2.,
-            color: p.ink.alpha(0.07),
+            color: p.shadow.alpha(0.07),
             ..Default::default()
         })
         .child(icon(&icons::PLUS, GLYPH, p.ink).a11y_hidden())

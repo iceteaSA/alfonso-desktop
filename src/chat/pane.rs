@@ -2402,7 +2402,7 @@ pub(super) fn prompt(
         // A ring shows round the box only when the keyboard brought focus
         // into it, as round every other field; a click shows only the caret.
         .focus_visible_within_ring(2., 0., s.palette.control_ring)
-        .shadow(1., 3., c.ink.alpha(0.05))
+        .shadow(1., 3., c.shadow.alpha(0.05))
         .on_drop_hover(of.file_hover)
         .on_drop_files(of.file_drop)
         .on_key_preview(move |s: &mut App, ev, tx| {

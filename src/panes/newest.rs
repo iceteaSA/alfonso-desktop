@@ -82,7 +82,7 @@ pub(crate) fn draw(
         .fill(p.newest_round_glass)
         .border(BORDER, p.ink.alpha(0.08))
         .border_layout()
-        .shadow(4., 14., p.ink.alpha(0.10))
+        .shadow(4., 14., p.shadow.alpha(0.10))
         .child(if conversation.newest_first() {
             arrow
         } else {

@@ -1028,7 +1028,7 @@ fn segment(
         segment.fill(p.sheet).box_shadow(Shadow {
             y: 1.,
             blur: 3.,
-            color: p.ink.alpha(0.13),
+            color: p.shadow.alpha(0.13),
             ..Shadow::default()
         })
     } else {

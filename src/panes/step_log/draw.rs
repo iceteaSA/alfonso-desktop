@@ -383,7 +383,7 @@ fn code(text: String, json: bool, failed: bool, p: &Palette) -> El {
     let spans = if json && !failed {
         step_log::syntax(&text)
             .into_iter()
-            .map(|(range, kind)| Span::new(range.start, range.end).color(step_json(kind)))
+            .map(|(range, kind)| Span::new(range.start, range.end).color(step_json(kind, p)))
             .collect()
     } else {
         Vec::new()

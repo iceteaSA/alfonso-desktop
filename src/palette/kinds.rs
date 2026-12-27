@@ -16,7 +16,16 @@ pub(crate) fn syntax_theme(kit: &Kit) -> SyntaxTheme {
 }
 
 /// The step log's JSON swatches are distinct from the kit's syntax theme.
-pub(crate) fn step_json(kind: Syntax) -> Color {
+pub(crate) fn step_json(kind: Syntax, p: &Palette) -> Color {
+    if p.sheet_is_dark() {
+        return match kind {
+            Syntax::Key => p.hues.magenta,
+            Syntax::String => p.hues.green,
+            Syntax::Number => p.hues.yellow,
+            Syntax::Boolean => p.hues.blue,
+        }
+        .color();
+    }
     let theme = Theme::DEFAULT_LIGHT;
     match kind {
         Syntax::Key => theme.magenta,
@@ -164,6 +173,9 @@ impl PartColours {
     }
 
     pub(crate) fn swatches(p: &Palette) -> [Srgb; 14] {
+        if p.sheet_is_dark() {
+            return Self::dark_swatches(p);
+        }
         let t = Theme::DEFAULT_LIGHT;
         let red = Srgb::rgb(0xdc2626);
         let green = Srgb::rgb(0x16a34a);
@@ -184,6 +196,30 @@ impl PartColours {
             over_sheet(t.magenta, 0.55),
             // Orange tells the runner's notes from reasoning's pale blue.
             over_sheet(Srgb::rgb(0xea580c), 0.45),
+        ]
+    }
+
+    /// The same parts in the dark theme's hues. Those lie closer together
+    /// than the light ones, so the paler parts have shares of their own that
+    /// keep every two parts apart.
+    fn dark_swatches(p: &Palette) -> [Srgb; 14] {
+        let t = Theme::DARK;
+        let over_sheet = |base, share| mix(base, p.raw.sheet, share);
+        [
+            over_sheet(t.magenta, 0.25),
+            over_sheet(t.green, 0.2),
+            over_sheet(t.green, 0.55),
+            over_sheet(t.yellow, 0.25),
+            over_sheet(t.red, 0.2),
+            over_sheet(t.blue, 0.2),
+            over_sheet(t.cyan, 0.2),
+            over_sheet(t.yellow, 0.8),
+            over_sheet(t.red, 0.6),
+            over_sheet(t.muted_foreground, 0.65),
+            over_sheet(t.blue, 0.55),
+            over_sheet(t.red, 0.45),
+            over_sheet(t.magenta, 0.5),
+            over_sheet(mix(t.red, t.yellow, 0.8), 0.4),
         ]
     }
 

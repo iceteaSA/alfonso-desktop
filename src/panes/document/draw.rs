@@ -155,7 +155,7 @@ pub(crate) fn frame(s: &InWindow, view: &Opened, [wide, high]: [f32; 2]) -> Fram
     Frame {
         width,
         label: as_it_is(&view.title),
-        ground: Ground::Flat(if media { p.sheet_2 } else { p.sheet }),
+        ground: Ground::Flat(if media { p.recessed } else { p.sheet }),
         focus_surface: true,
         scroll: false,
         head,

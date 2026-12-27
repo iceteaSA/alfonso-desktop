@@ -77,7 +77,7 @@ pub(super) fn draw(s: &InWindow, pane: u64, plan: &str, work: &AutomaticWork, at
         .fill(p.raised)
         .border(RING, p.ink)
         .border_layout()
-        .shadow(SHADOW_Y, SHADOW_BLUR, p.ink.alpha(SHADOW));
+        .shadow(SHADOW_Y, SHADOW_BLUR, p.shadow.alpha(SHADOW));
     let along = row()
         .pin(Some(half), Some(0.), Some(half), Some(0.))
         .a11y_hidden()

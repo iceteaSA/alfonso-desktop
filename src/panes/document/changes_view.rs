@@ -195,7 +195,7 @@ impl View {
             .key("changes-files")
             .w(rules::files_width(width))
             .h_full()
-            .fill(p.sheet_2)
+            .fill(p.recessed)
             .border_sides([0., 1., 0., 0.], p.rule)
             .border_layout()
             .py(S8)

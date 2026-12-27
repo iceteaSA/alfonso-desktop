@@ -634,7 +634,7 @@ fn pane(
         .w_full()
         .h_full()
         .radius(RADIUS)
-        .fill(if recessed { p.sheet_2 } else { p.sheet })
+        .fill(if recessed { p.recessed } else { p.sheet })
         .border(1., border)
         .border_layout()
         // A pane is a sheet lying on the window's ground: a hairline a
@@ -643,7 +643,7 @@ fn pane(
         .box_shadow(rune::Shadow {
             y: 1.,
             blur: 2.,
-            color: p.ink.alpha(0.04),
+            color: p.shadow.alpha(0.04),
             ..rune::Shadow::default()
         })
         .clip_rounded(RADIUS)
@@ -943,7 +943,7 @@ pub(crate) fn draw_drag(s: &InWindow, layer: &mut Vec<El>) {
             .fill(p.sheet)
             .border(1., p.neutral_rule)
             .border_layout()
-            .shadow(3., 8., p.ink.alpha(0.15))
+            .shadow(3., 8., p.shadow.alpha(0.15))
             .child(label(
                 drag.source.title.to_uppercase(),
                 11.,

@@ -77,6 +77,8 @@ pub struct Tones {
     pub bubble: Color,
     pub line: Color,
     pub line_strong: Color,
+    /// What a card or bubble casts on the page.
+    pub shadow: Color,
     pub ink: Color,
     pub ink_2: Color,
     pub ink_3: Color,
@@ -107,6 +109,7 @@ impl Tones {
             sunken: p.chat_sunken,
             hover: p.chat_hover,
             bubble: p.bubble,
+            shadow: p.shadow,
             line: p.rule,
             line_strong: p.rule_2,
             ink: p.ink,
@@ -215,7 +218,7 @@ fn card(e: El, c: &Tones) -> El {
     e.fill(c.surface)
         .border(1., c.ink.alpha(0.06))
         .border_layout()
-        .shadow(1., 2., c.ink.alpha(0.04))
+        .shadow(1., 2., c.shadow.alpha(0.04))
 }
 
 /// A control's edge and shadow.
@@ -223,7 +226,7 @@ fn control(e: El, c: &Tones) -> El {
     e.fill(c.surface)
         .border(1., c.ink.alpha(0.10))
         .border_layout()
-        .shadow(1., 1.5, c.ink.alpha(0.06))
+        .shadow(1., 1.5, c.shadow.alpha(0.06))
 }
 
 /// The ground of everything that isn't one side's own words.
@@ -2543,7 +2546,7 @@ fn user_message(user: &User, a: &Around, show_standing: bool) -> El {
     if floats {
         // The raised edge is out of flow: the same words must use the
         // same width before and after the stored message replaces them.
-        bubble = bubble.shadow(4., 10., c.ink.alpha(0.08)).child(
+        bubble = bubble.shadow(4., 10., c.shadow.alpha(0.08)).child(
             el().pin(Some(0.), Some(0.), Some(0.), Some(0.))
                 .radius(18.)
                 .border(1., c.ink.alpha(0.07))
@@ -2804,7 +2807,7 @@ fn lifted(bubble: El, c: &Tones) -> El {
     bubble.shadow(
         BUBBLE_SHADOW.0,
         BUBBLE_SHADOW.1,
-        c.ink.alpha(BUBBLE_SHADOW.2),
+        c.shadow.alpha(BUBBLE_SHADOW.2),
     )
 }
 

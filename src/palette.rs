@@ -251,11 +251,11 @@ impl Theme {
         foreground: Srgb::rgb(0xe8eef4),
         background: Srgb::rgb(0x0c0e12),
         popover: Srgb::rgb(0x15181d),
-        muted: Srgb::rgb(0x1f242b),
+        muted: Srgb::rgb(0x232931),
         muted_foreground: Srgb::rgb(0x96a3b1),
-        table_head: Srgb::rgb(0x1f242b),
-        table_hover: Srgb::rgb(0x1f242b),
-        secondary: Srgb::rgb(0x2a3039),
+        table_head: Srgb::rgb(0x232931),
+        table_hover: Srgb::rgb(0x232931),
+        secondary: Srgb::rgb(0x2f3640),
         border: Srgb::rgb(0x353c47),
         primary: Srgb::rgb(0xcfebff),
         ring: Srgb::rgb(0xcfebff),
@@ -279,7 +279,7 @@ impl Theme {
             r: 0.,
             g: 0.,
             b: 0.,
-            a: 0.55,
+            a: 0.35,
         },
         mark: Some(Srgb::rgb(0xcfebff)),
         link: Some(Srgb::rgb(0xa9ebff)),
@@ -316,6 +316,9 @@ pub struct Palette {
     pub raised: Color,
     /// A surface set into a pane, and the fill under the pointer.
     pub sheet_2: Color,
+    /// The page of a pane whose cards stand on it: a little under a sheet, so
+    /// that the cards rise from it.
+    pub recessed: Color,
     /// The quietest fill: chips and counts.
     pub sheet_3: Color,
     /// The header row of a table in formatted text.
@@ -417,6 +420,12 @@ pub struct Palette {
     pub overlay: Color,
     /// The faint edge of a control at rest.
     pub control_rule: Color,
+    /// What a raised card, knob or dialog casts, at the alpha of its place:
+    /// the ink on light sheets, black on dark ones, where ink would glow.
+    pub shadow: Color,
+    /// The ring that marks the edge of a floating panel: stronger on dark,
+    /// where the panel's shadow can't be seen.
+    pub floating_ring: Color,
     pub attachment_shadow: Color,
     /// The play mark and running time stay legible on any video frame.
     pub media_badge_fill: Color,
@@ -569,8 +578,15 @@ impl Palette {
     }
 
     /// The accent read from a creature, with quiet ink for missing data.
+    /// Creatures' accents are made for light sheets; a dark one lifts those
+    /// that would sink into it.
     pub fn agent_accent(&self, accent: Option<&str>) -> Srgb {
-        accent.map_or(self.raw.ink_3, |hex| Srgb::parse(hex, self.raw.ink_2))
+        let accent = accent.map_or(self.raw.ink_3, |hex| Srgb::parse(hex, self.raw.ink_2));
+        if self.sheet_is_dark() {
+            readable(accent, self.raw.sheet_2, 3.)
+        } else {
+            accent
+        }
     }
 
     /// A creature's pale tint as the base of its washes. On dark sheets,
@@ -763,7 +779,7 @@ impl Palette {
         let (fg, bg) = (theme.foreground, theme.background);
         let (paper, sheet) = apart(bg, theme.popover, fg, theme.dark);
         let (ease, quiet) = if theme.dark {
-            (0.063, 0.576)
+            (0.063, 0.48)
         } else {
             (0.053, 0.543)
         };
@@ -783,9 +799,17 @@ impl Palette {
         let ink_2 = mix(fg, bg, second);
         // One green and one red for every pane: the green of a cached step
         // is the green of a finished item and of a quota with room left.
-        let good = mix(theme.green, fg, 0.2);
+        // On a dark sheet a row of full bars must not outshine the words, so
+        // there the green moves toward the sheet and not toward the text.
+        let good = if theme.dark {
+            mix(theme.green, sheet, 0.2)
+        } else {
+            mix(theme.green, fg, 0.2)
+        };
         let amber = Srgb::rgb(0xa16207);
-        let rule = mix(theme.border, sheet, 0.45);
+        // Eyes tell two dark tones apart less well than two light ones, so a
+        // dark hairline keeps more of the border's colour.
+        let rule = mix(theme.border, sheet, if theme.dark { 0.2 } else { 0.45 });
         let info = mix(theme.blue, sheet, 0.15);
         let ink = mix(fg, sheet, ease);
         let (found_text, found_current) = if theme.dark {
@@ -863,6 +887,11 @@ impl Palette {
                 Srgb::rgb(0xffffff).color()
             },
             sheet_2: theme.muted.color(),
+            recessed: if theme.dark {
+                mix(paper, sheet, 0.5).color()
+            } else {
+                theme.muted.color()
+            },
             sheet_3: theme.secondary.color(),
             media_badge_fill: Theme::DEFAULT_LIGHT.primary.color(),
             media_badge_ink: Theme::DEFAULT_LIGHT.background.color(),
@@ -925,6 +954,12 @@ impl Palette {
             bar_bad: theme.red.color(),
             overlay: theme.overlay,
             control_rule: ink.color().alpha(0.25),
+            shadow: if theme.dark {
+                Color::BLACK
+            } else {
+                ink.color()
+            },
+            floating_ring: ink.color().alpha(if theme.dark { 0.12 } else { 0.04 }),
             attachment_shadow: Color::BLACK.alpha(if theme.dark { 0.3 } else { 0.05 }),
             pane_letter_ink: Color::WHITE,
             package_logo_ground: Color::WHITE,

@@ -944,7 +944,7 @@ pub(super) fn question_card(s: &InWindow, question: QuestionCard) -> El {
         .fill(p.sheet)
         .border(1., p.rule)
         .border_layout()
-        .shadow(1., 3., p.ink.alpha(0.07))
+        .shadow(1., 3., p.shadow.alpha(0.07))
         // The title names packs, whose names may have no place to break.
         .child(
             line(question.title, 12., MEDIUM, p.ink)

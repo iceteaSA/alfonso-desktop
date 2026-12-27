@@ -385,7 +385,7 @@ fn composer(s: &InWindow, pane: u64, room: &Room, placeholder: String, urgent: b
         // A ring shows round the box only when the keyboard brought focus
         // into it, as round every other field; a click shows only the caret.
         .focus_visible_within_ring(2., 0., p.control_ring)
-        .shadow(1., 3., p.ink.alpha(0.05))
+        .shadow(1., 3., p.shadow.alpha(0.05))
         .px(INSET)
         .py(TEXT_Y)
         .on_key_preview(move |s: &mut App, ev, tx| send::quote_key(s, pane, &id, ev, tx))
