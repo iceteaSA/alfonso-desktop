@@ -97,6 +97,8 @@ mod dialog_widths;
 mod doctor_offers;
 #[cfg(tests_in = "screens_windows")]
 mod drafts;
+#[cfg(tests_in = "screens")]
+mod drawn_contrast;
 #[cfg(tests_in = "screens_chat")]
 mod fallback_round;
 mod field_rings;

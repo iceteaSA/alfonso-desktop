@@ -10,7 +10,7 @@ mod kinds;
 pub(crate) use kinds::{PartColours, step_json, syntax_theme};
 
 #[cfg(test)]
-mod contrast;
+pub(crate) mod contrast_tests;
 #[cfg(test)]
 pub(crate) mod fence;
 
