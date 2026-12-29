@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use alfonso_core::app_update::{CLOSE_ANYWAY, CLOSE_TITLE, KEEP_OPEN};
 use rune::{El, ScrollSpec, Tx, col, el, text};
 
@@ -7,6 +9,8 @@ use crate::ui::scale::{QUESTION, S4, S16};
 
 const KEEP: &str = "close-keep-open";
 const CONFIRM: &str = "close-anyway";
+// A held shortcut or a double click can repeat before the person can read the question.
+const REPEAT_WAIT: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Copy)]
 pub(crate) enum Request {
@@ -14,20 +18,27 @@ pub(crate) enum Request {
     Quit,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct Question {
+    request: Request,
+    opened_at: Instant,
+}
+
 pub(crate) fn ask(s: &mut App, window: WindowId, request: Request, tx: &mut Tx) -> bool {
-    if s.windows
-        .iter()
-        .any(|window| window.close_question.is_some())
-        || crate::unfinished::list(s).is_empty()
-    {
+    let now = crate::gate::now(s);
+    if let Some(question) = s.windows.iter().find_map(|window| *window.close_question) {
+        return now.duration_since(question.opened_at) < REPEAT_WAIT;
+    }
+    if crate::unfinished::list(s).is_empty() {
         return false;
     }
     // Replacing a dialog or putting it on the reader stack can stop work
     // in that dialog. The close question must leave it running.
-    *s.windows.get_mut(window).close_question = Some(request);
-    if matches!(request, Request::Quit) {
-        tx.focus_window(s.windows.key(window));
-    }
+    *s.windows.get_mut(window).close_question = Some(Question {
+        request,
+        opened_at: now,
+    });
+    tx.focus_window(s.windows.key(window));
     tx.instant();
     true
 }
@@ -38,7 +49,7 @@ fn keep_open(s: &mut App, tx: &mut Tx) {
 }
 
 fn confirm(s: &mut App, tx: &mut Tx) {
-    let Some(request) = *s.windows.get(tx.window_key()).close_question else {
+    let Some(question) = *s.windows.get(tx.window_key()).close_question else {
         return;
     };
     if crate::gate::strays(s, tx) {
@@ -48,7 +59,7 @@ fn confirm(s: &mut App, tx: &mut Tx) {
     if crate::unfinished::list(s).is_empty() {
         return;
     }
-    match request {
+    match question.request {
         Request::Close => crate::placement::close_anyway(s, tx),
         Request::Quit => tx.quit(),
     }
@@ -145,5 +156,8 @@ pub(crate) fn draw(s: &InWindow) -> Option<El> {
 pub(crate) const SCENES: &[crate::Scene] = &[("app-close-question", |s| {
     crate::panes::settings::scene(s, crate::panes::settings::Scene::Changed);
     super::restart::scenes::record(s);
-    *s.windows.scene_mut().close_question = Some(Request::Close);
+    *s.windows.scene_mut().close_question = Some(Question {
+        request: Request::Close,
+        opened_at: crate::gate::now(s),
+    });
 })];

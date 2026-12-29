@@ -330,6 +330,9 @@ fn root(s: &state::InWindow, body: El, mut layer: Vec<El>) -> El {
 /// Keys no focused control took. `Key::Command` is the platform's shortcut
 /// key with a character: Command on macOS, Ctrl elsewhere.
 fn on_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    if s.windows.get(tx.window_key()).close_question.is_some() {
+        return false;
+    }
     // Otherwise Rune would copy selected reading text after the app passes on the key.
     if s.windows.get(tx.window_key()).gate.looks_only()
         && ev.mods.cmd

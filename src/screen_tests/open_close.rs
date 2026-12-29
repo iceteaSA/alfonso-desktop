@@ -594,20 +594,69 @@ fn close_question_tracks_work_and_goes_away_without_closing() {
 }
 
 #[test]
-fn close_question_asks_only_when_the_last_window_closes_and_only_once() {
+fn close_question_asks_only_for_the_last_window_and_defers_early_repeats() {
     let mut rt = started();
     rt.update(crate::windows::new_window);
     let b = only_shared(&rt);
     rt.update(|s, _| crate::dialog::restart::scenes::record(s));
     assert_eq!(rt.request_close(), rune::CloseResponse::Close);
+    let opened_at = rt.state.gate_clock;
     assert!(!rt.request_close_window(&b));
+    assert!(
+        !rt.request_close_window(&b),
+        "an immediate repeat must wait"
+    );
     rt.with_window(&b, |window| {
         crate::screen_tests::settle(window, 3);
         assert!(crate::screen_tests::rect_of(window, CLOSE_ANYWAY).is_some());
     })
     .unwrap();
+    rt.update(|s, _| s.gate_clock = opened_at + 0.75);
+    assert!(!rt.request_close_window(&b), "less than a second must wait");
+    rt.update(|s, _| s.gate_clock = opened_at + 1.);
     assert!(rt.request_close_window(&b));
     assert_eq!(rt.shell_request, Some(Shell::Quit));
+}
+
+#[test]
+fn close_question_user_quit_defers_early_repeats() {
+    use rune::{QuitReason, QuitResponse};
+
+    let mut rt = started();
+    rt.update(|s, _| crate::dialog::restart::scenes::record(s));
+    assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Defer);
+    assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Defer);
+    assert!(!rt.quitted());
+    rt.update(|s, _| s.gate_clock += 0.75);
+    assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Defer);
+    rt.update(|s, _| s.gate_clock += 0.25);
+    assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Quit);
+    assert!(rt.quitted());
+}
+
+#[test]
+fn close_question_brings_the_window_forward() {
+    let mut rt = started();
+    rt.update(|s, _| crate::dialog::restart::scenes::record(s));
+    rt.window_focus(false);
+    assert!(!rt.window_focused());
+    assert_eq!(rt.request_close(), rune::CloseResponse::Defer);
+    assert!(
+        rt.window_focused(),
+        "show the window that asks the question"
+    );
+}
+
+#[test]
+fn close_question_blocks_the_new_window_shortcut() {
+    let mut rt = started();
+    rt.update(|s, _| crate::dialog::restart::scenes::record(s));
+    assert_eq!(rt.request_close(), rune::CloseResponse::Defer);
+    crate::screen_tests::settle(&mut rt, 3);
+    rt.key(shortcut('n'));
+    rt.frame(0.);
+    assert!(shared(&rt).is_empty(), "nothing opens under the question");
+    assert!(crate::screen_tests::rect_of(&rt, KEEP_OPEN).is_some());
 }
 
 #[test]
@@ -618,6 +667,7 @@ fn close_question_never_blocks_session_end_or_an_unspecified_quit() {
         (QuitReason::SessionEnd, false),
         (QuitReason::SessionEnd, true),
         (QuitReason::Unknown, false),
+        (QuitReason::Unknown, true),
     ] {
         let mut rt = started();
         rt.update(|s, _| crate::dialog::restart::scenes::record(s));

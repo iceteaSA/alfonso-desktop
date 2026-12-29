@@ -259,6 +259,7 @@ pub(crate) fn capture_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
     if !chord(ev, 'n')
         || tx.key_repeat()
         || !s.windows.has(tx.window_key())
+        || s.windows.get(tx.window_key()).close_question.is_some()
         || !key_opens_windows(s)
     {
         return false;

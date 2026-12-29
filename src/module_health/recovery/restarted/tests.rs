@@ -689,6 +689,7 @@ fn the_person_can_quit_by_hand_in_every_state() {
                     "{name}, {answer:?}"
                 );
                 assert!(!rt.quitted(), "{name}, {answer:?}");
+                rt.update(|s, _| s.gate_clock += 1.);
             }
             assert_eq!(
                 rt.request_quit(rune::QuitReason::User),

@@ -504,7 +504,7 @@ pub struct WindowState {
     pub(super) hint_due: Shown<Vec<(f64, Key, Instant)>>,
     /// The dialog open over the window, if any.
     pub dialog: Shown<Option<crate::dialog::Dialog>>,
-    pub(crate) close_question: Shown<Option<crate::dialog::close_alfonso::Request>>,
+    pub(crate) close_question: Shown<Option<crate::dialog::close_alfonso::Question>>,
     /// The import sheet while it is closed: its picks and choices, which
     /// opening it again in this window finds.
     pub(crate) import049: Shown<Option<Box<crate::dialog::import049::Opened>>>,

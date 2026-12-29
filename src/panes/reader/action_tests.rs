@@ -365,6 +365,7 @@ fn a_quit_keeps_a_half_written_reply_once_the_first_window_has_closed() {
                 !saved().contains("Half a thou"),
                 "a deferred close saves nothing"
             );
+            rt.update(|s, _| s.gate_clock += 1.);
             assert!(rt.request_close_window(&second));
         } else {
             assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Defer);
@@ -372,6 +373,7 @@ fn a_quit_keeps_a_half_written_reply_once_the_first_window_has_closed() {
                 !saved().contains("Half a thou"),
                 "a deferred quit saves nothing"
             );
+            rt.update(|s, _| s.gate_clock += 1.);
         }
         assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Quit);
         assert!(

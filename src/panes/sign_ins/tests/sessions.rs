@@ -1086,9 +1086,19 @@ fn a_sign_in_under_way_survives_dismissing_the_close_question() {
     crate::screen_tests::settle(&mut rt, 3);
     let line = alfonso_core::app_update::Unfinished::SignIn.words();
     assert!(drawn(&rt, line));
-    rt.key(KeyEvent::from(Key::Escape));
+    rt.key(KeyEvent {
+        key: Key::Command(','),
+        mods: rune::Mods {
+            cmd: true,
+            ..rune::Mods::default()
+        },
+    });
+    crate::screen_tests::settle(&mut rt, 3);
+    let keep = rect_of(&rt, "close-keep-open").unwrap();
+    click(&mut rt, keep);
     crate::screen_tests::settle(&mut rt, 3);
     assert!(!drawn(&rt, line));
+    assert_eq!(rt.state.view_of(None::<&str>).template_name(), TITLE);
     assert!(sign_ins::under_way(&rt.state));
     assert_eq!(writes(), [WriteKind::Start]);
     assert!(rt.shell_request.is_none());
