@@ -734,7 +734,13 @@ pub(crate) fn fallback_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
         return false;
     };
     match text.as_str() {
-        "t" => return s.next_pane_tab(window, pane),
+        "t" => {
+            let changed = s.next_pane_tab(window, pane);
+            if changed {
+                s.pointer_leads(window, false);
+            }
+            return changed;
+        }
         "w" if s.view_of(window).is_page() => {
             s.windows.get_mut(window).layout.on = true;
             tx.instant();
@@ -761,7 +767,13 @@ fn session_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
     };
     match &ev.key {
         Key::Text(text) if ev.mods == Mods::default() => match text.as_str() {
-            "t" => area::next_tab(s, window),
+            "t" => {
+                let changed = area::next_tab(s, window);
+                if changed {
+                    s.pointer_leads(window, false);
+                }
+                changed
+            }
             "w" => {
                 // Not while a held `w` that just ended the mode repeats.
                 if !tx.key_repeat() {

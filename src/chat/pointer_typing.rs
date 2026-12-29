@@ -1,4 +1,4 @@
-use rune::{Key, KeyEvent, TextEdit, Tx};
+use rune::{KeyEvent, TextEdit, Tx};
 
 use super::chat_ref::ChatRef;
 use super::{composer, shortcuts};
@@ -12,18 +12,10 @@ use crate::voice::VoiceBox;
 
 /// Routes text before pane and window shortcuts when a click put focus on the pane itself.
 pub(crate) fn key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
-    let Key::Text(text) = &ev.key else {
+    let Some(text) = crate::ui::typed::text(ev) else {
         return false;
     };
-    let mods = ev.mods;
-    if mods.cmd
-        || mods.ctrl
-        || mods.alt
-        || mods.logo
-        || text == " "
-        || text.is_empty()
-        || text.chars().any(char::is_control)
-    {
+    if text == " " || text.is_empty() || text.chars().any(char::is_control) {
         return false;
     }
     let which = s.windows.id_of(tx.window_key());

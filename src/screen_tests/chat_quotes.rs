@@ -98,6 +98,68 @@ fn letters_after_click_in_chat_go_to_the_draft() {
     }
 }
 
+fn third_sign_after_click(first: &str, rest: &str, expected: &str) {
+    use crate::state::FIRST;
+
+    let (mut rt, agent) = chat_window((1100., 900.));
+    let page = rt.state.view_of(FIRST).root.clone();
+    let at = reply(&rt).rect;
+    click(&mut rt, at);
+    assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+    rt.key(KeyEvent {
+        key: Key::Text(first.into()),
+        mods: Mods {
+            alt: true,
+            ctrl: !cfg!(target_os = "macos"),
+            ..Mods::default()
+        },
+    });
+    type_without_a_frame(&mut rt, rest);
+    assert_eq!(draft(&rt, &agent).after.text, expected);
+    assert_eq!(rt.state.view_of(FIRST).root, page);
+    assert!(focused_editor(&rt, &words_key(PANE, &agent)));
+}
+
+#[test]
+fn letters_after_click_keep_the_at_sign_from_a_third_sign_key() {
+    third_sign_after_click("@", "Name", "@Name");
+}
+
+#[test]
+fn letters_after_click_keep_the_bracket_from_a_third_sign_key() {
+    third_sign_after_click("[", "", "[");
+}
+
+#[test]
+fn letters_after_click_in_work_can_cycle_through_chat() {
+    use crate::state::FIRST;
+    use crate::views::{Component, Node};
+
+    let (mut rt, agent) = chat_window((1100., 900.));
+    rt.update(|s, _| {
+        s.set_shown_root(Node::Group {
+            id: 1,
+            agent: agent.clone(),
+            root: Box::new(Node::Pane {
+                id: PANE,
+                component: Component::Work,
+                tabs: vec![Component::Work, Component::Chat],
+                chat_detail: None,
+            }),
+        });
+    });
+    settle(&mut rt, 3);
+    let [x, y, _, _] = rect_of(&rt, &pane_key(PANE)).unwrap();
+    click(&mut rt, [x + 12., y + 14., 0., 0.]);
+    assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+    press_text(&mut rt, "t");
+    let tab = |rt: &Runtime<App>| rt.state.view_of(FIRST).root.pane_tabs(PANE).unwrap().0;
+    assert_eq!(tab(&rt), Component::Chat);
+    press_text(&mut rt, "t");
+    assert!(rt.state.composer(&agent).unwrap().draft.text.is_empty());
+    assert_eq!(tab(&rt), Component::Work);
+}
+
 #[test]
 fn letters_after_click_selecting_text_keep_copy_and_then_type() {
     let (mut rt, agent) = chat_window((1100., 900.));

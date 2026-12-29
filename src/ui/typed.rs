@@ -5,11 +5,8 @@
 
 use rune::{Key, KeyEvent, Mods, PhysicalKeyCode, Tx};
 
-/// The sign or digit that `ev` typed. Shift doesn't count against it, and
-/// neither does the key that types a third sign (Alt Gr, or Option on a Mac).
-/// None for a letter, which is another shortcut with Shift than without, and
-/// for a key pressed with the shortcut key.
-pub(crate) fn sign(ev: &KeyEvent) -> Option<&str> {
+/// Text from a key that types rather than invokes a shortcut.
+pub(crate) fn text(ev: &KeyEvent) -> Option<&str> {
     let Key::Text(text) = &ev.key else {
         return None;
     };
@@ -22,8 +19,15 @@ pub(crate) fn sign(ev: &KeyEvent) -> Option<&str> {
         } else {
             mods.ctrl
         };
-    let typed = !mods.logo && (third || !shortcut && !mods.alt);
-    (typed && !text.chars().any(char::is_alphabetic)).then_some(text)
+    (!mods.logo && (third || !shortcut && !mods.alt)).then_some(text)
+}
+
+/// The sign or digit that `ev` typed. Shift doesn't count against it, and
+/// neither does the key that types a third sign (Alt Gr, or Option on a Mac).
+/// None for a letter, which is another shortcut with Shift than without, and
+/// for a key pressed with the shortcut key.
+pub(crate) fn sign(ev: &KeyEvent) -> Option<&str> {
+    text(ev).filter(|text| !text.chars().any(char::is_alphabetic))
 }
 
 /// The digit whose key `ev` pressed: the one it typed, or, on a keyboard where

@@ -10,6 +10,8 @@ Every chat operation (lists, reads, sends, uploads, Stop) goes through Occipital
 
 Click an answer, the pane header or the space next to a message. The next letter, digit or punctuation mark goes at the end of the draft and puts focus in the message box. If there is no editable message box, these keys do nothing. This does not change Space, navigation keys or shortcuts with Ctrl, Alt or Command. You can copy selected text before you start typing.
 
+After a click, Chinese, Japanese or Korean input methods do not compose the first letter because that letter gives the message box focus.
+
 Use Tab, Escape from the message box, or a pane shortcut to put keyboard focus on the pane. The pane's letter commands then work. Use the arrow keys after a click to get the commands again. The same rules apply to a quick session's Chat pane and to a Room pane.
 
 ## Stored pictures
