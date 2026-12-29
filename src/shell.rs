@@ -1723,7 +1723,7 @@ fn status_body(s: &InWindow) -> El {
     // Over a quick session its own keys come first, and the window's
     // shortcut-key commands follow them.
     hints.splice(0..0, session.into_iter().flatten());
-    if *s.window().pointer_led
+    if *s.window().clicked
         && !typing
         && detail_pane.is_none()
         && matches!(mode, StatusMode::Normal | StatusMode::Typing)

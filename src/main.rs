@@ -309,7 +309,10 @@ fn root(s: &state::InWindow, body: El, layer: Vec<El>) -> El {
             .selection_color_within(s.palette.text_selection)
             .instant_changes()
             // Any press, wherever it lands, hides the keyboard's rings.
-            .on_any_press(|s: &mut App, _, _, tx| s.pointer_leads(tx.window_key(), true)),
+            .on_any_press(|s: &mut App, _, _, tx| {
+                s.pointer_leads(tx.window_key(), true);
+                s.clicked(tx.window_key(), true);
+            }),
     );
     // Forced help wins over every other tooltip. Listen for just the first
     // pointer move after an arrow key reaches a timed card, even outside chat.

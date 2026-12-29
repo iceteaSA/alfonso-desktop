@@ -20,7 +20,7 @@ pub(crate) fn key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
     }
     let which = s.windows.id_of(tx.window_key());
     let window = s.windows.get(which);
-    if !*window.pointer_led || tx.focus_visible() || window.dialog.is_some() {
+    if !*window.clicked || tx.focus_visible() || window.dialog.is_some() {
         return false;
     }
     let on_pane = |pane| tx.focused() == Some(pane_key(pane).as_str());

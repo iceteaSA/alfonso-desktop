@@ -662,8 +662,9 @@ fn pane(
                 } else if s.windows.has(tx.window_key()) {
                     area::pane_focus(s, tx.window_key(), id, on);
                 }
-                if on && tx.focus_visible() {
-                    s.pointer_leads(tx.window_key(), false);
+                if on {
+                    // The keyboard reached the pane, or a press did.
+                    s.pointer_leads(tx.window_key(), !tx.focus_visible());
                 }
             }
         });
@@ -701,10 +702,7 @@ fn pane(
             }
         }
         if focused {
-            // A focus change without a ring does not imply a pointer press.
-            if tx.focus_visible() {
-                s.pointer_leads(window, false);
-            }
+            s.pointer_leads(window, !tx.focus_visible());
         } else if room && let Some(own) = s.windows.live_mut(window) {
             // The room's link is the window's own; a window that has just
             // closed keeps none.

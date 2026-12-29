@@ -3798,6 +3798,19 @@ impl App {
         {
             *window.pointer_led = led;
         }
+        if !led {
+            self.clicked(which, false);
+        }
+    }
+
+    /// Keeps whether the person clicked in the window `which` after the
+    /// last key that navigates.
+    pub(crate) fn clicked(&mut self, which: impl Which, clicked: bool) {
+        if let Some(window) = self.windows.live_mut(which)
+            && *window.clicked != clicked
+        {
+            *window.clicked = clicked;
+        }
     }
 
     /// Keeps each window's focus on its Alfonso while the model has it, and

@@ -737,7 +737,7 @@ pub(crate) fn fallback_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
         "t" => {
             let changed = s.next_pane_tab(window, pane);
             if changed {
-                s.pointer_leads(window, false);
+                s.clicked(window, false);
             }
             return changed;
         }
@@ -770,7 +770,7 @@ fn session_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
             "t" => {
                 let changed = area::next_tab(s, window);
                 if changed {
-                    s.pointer_leads(window, false);
+                    s.clicked(window, false);
                 }
                 changed
             }

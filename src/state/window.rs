@@ -434,6 +434,11 @@ pub struct WindowState {
     /// press: a picture, which no pointer drives, shows its panes as the
     /// keyboard leaves them.
     pub pointer_led: Shown<bool>,
+    /// Whether the person clicked in this window after the last key that
+    /// navigates. Focus that the program moves changes `pointer_led`, but
+    /// not this, so typing goes to a message box only after a real click
+    /// (`chat::pointer_typing`).
+    pub(crate) clicked: Shown<bool>,
     pub(crate) layout: Shown<crate::layout_mode::LayoutMode>,
     /// Where each split of the view showing was last drawn: x, y, width and
     /// height in window points.
@@ -653,6 +658,7 @@ impl WindowState {
             start_picker_problem: None.into(),
             pane_letters: false.into(),
             pointer_led: false.into(),
+            clicked: false.into(),
             pressed_at: None,
             layout: crate::layout_mode::LayoutMode::default().into(),
             split_rects: HashMap::new().into(),
@@ -797,6 +803,7 @@ impl WindowState {
             start_picker_problem,
             pane_letters,
             pointer_led,
+            clicked,
             layout,
             split_rects,
             gap_hover,
