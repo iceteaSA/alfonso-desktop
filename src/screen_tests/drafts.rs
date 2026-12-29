@@ -138,6 +138,35 @@ fn room_box(pane: u64) -> String {
     crate::panes::room_posts::words_key(pane, ROOM)
 }
 
+#[test]
+fn letters_after_click_in_room_go_to_the_draft() {
+    for initial in ["", "Existing draft: "] {
+        for words in super::AFTER_CLICK_WORDS {
+            let mut rt = super::window_of((1728., 1080.));
+            let pane = show_room(&mut rt);
+            let key = crate::holder::pane_key(pane);
+            if !initial.is_empty() {
+                type_words(&mut rt, &room_box(pane), initial);
+                press_key(&mut rt, Key::Home);
+                press_key(&mut rt, Key::Escape);
+            }
+            let tree = rt.state.view_of(state::FIRST).root.clone();
+            let [x, y, _, _] = rect_of(&rt, &key).unwrap();
+            super::click(&mut rt, [x + 12., y + 12., 0., 0.]);
+            assert_eq!(super::keyboard_at(&rt), Some(key));
+            super::type_without_a_frame(&mut rt, words);
+            let draft = crate::panes::room_posts::mention_field(&rt.state, ROOM).unwrap();
+            assert_eq!(draft.text, format!("{initial}{words}"));
+            assert!(draft.quotes.is_empty());
+            assert!(super::focused_editor(&rt, &room_box(pane)));
+            assert_eq!(rt.state.view_of(state::FIRST).root, tree);
+            assert!(!rt.state.windows.first().layout.on);
+            assert!(rt.state.windows.first().dialog.is_none());
+            assert!(rt.state.data.room_writes.pending(ROOM).is_empty());
+        }
+    }
+}
+
 fn caret(rt: &Runtime<App>) -> [usize; 2] {
     rt.elements()
         .iter()

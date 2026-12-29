@@ -290,6 +290,44 @@ pub(super) fn chat_page(
     draw(&mut rig, &chat, recorder);
 }
 
+#[test]
+fn letters_after_click_in_quick_chat_go_to_the_draft() {
+    use crate::screen_tests::sessions_rail::chat::{box_words, field, visit, writes};
+    use crate::screen_tests::{AFTER_CLICK_WORDS, focused_editor, keyboard_at, press_key};
+
+    for initial in ["", "Existing draft: "] {
+        for words in AFTER_CLICK_WORDS {
+            chat_page((1100, 900), false, false, |rig, chat, recorder| {
+                if !initial.is_empty() {
+                    type_words(&mut rig.rt, chat, initial);
+                    press_key(&mut rig.rt, Key::Home);
+                    press_key(&mut rig.rt, Key::Escape);
+                }
+                let tree = visit(&rig.rt).tree().clone();
+                let at = rig
+                    .rt
+                    .elements()
+                    .into_iter()
+                    .find(|e| e.text.as_deref() == Some(LAST_REPLY) && !e.exiting)
+                    .expect("the last reply is drawn")
+                    .rect;
+                let key = sheet(&rig.rt);
+                click(&mut rig.rt, at);
+                assert_eq!(keyboard_at(&rig.rt), Some(key));
+                crate::screen_tests::type_without_a_frame(&mut rig.rt, words);
+                let expected = format!("{initial}{words}");
+                assert_eq!(box_words(rig, chat).as_deref(), Some(expected.as_str()));
+                assert!(focused_editor(&rig.rt, &field(&rig.rt, chat)));
+                assert_eq!(shown(rig).as_ref(), Some(chat));
+                assert_eq!(visit(&rig.rt).tree(), &tree);
+                assert!(rig.rt.state.navigated_pane(crate::state::FIRST).is_none());
+                assert!(rig.rt.state.windows.first().dialog.is_none());
+                assert!(writes(recorder).is_empty());
+            });
+        }
+    }
+}
+
 /// Draws one window's pictures into a folder. All of a window's pictures go
 /// through the one drawing surface held here: the window sends each letter's
 /// shape to a surface only the first time it draws the letter, so a second

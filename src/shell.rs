@@ -1723,6 +1723,17 @@ fn status_body(s: &InWindow) -> El {
     // Over a quick session its own keys come first, and the window's
     // shortcut-key commands follow them.
     hints.splice(0..0, session.into_iter().flatten());
+    if *s.window().pointer_led
+        && !typing
+        && detail_pane.is_none()
+        && matches!(mode, StatusMode::Normal | StatusMode::Typing)
+        && focused
+            .is_some_and(|(_, component)| matches!(component, Component::Chat | Component::Room))
+    {
+        hints.retain(|(key, _)| {
+            key != "1–4" && !matches!(key.as_bytes(), [b'a'..=b'z' | b'0'..=b'9'])
+        });
+    }
     if mode == StatusMode::Layout {
         hints.retain(|(key, _)| !crate::unbuilt_keys::UNBUILT_LAYOUT.contains(&key.as_str()));
     }

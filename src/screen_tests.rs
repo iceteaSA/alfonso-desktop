@@ -1627,6 +1627,35 @@ pub(crate) fn press_text(rt: &mut Runtime<App>, text: &str) {
     press_key(rt, Key::Text(text.into()));
 }
 
+const AFTER_CLICK_WORDS: [&str; 7] = [
+    "we expect a limit here",
+    "please run",
+    "thanks",
+    "so what",
+    "quick question",
+    "1 thing",
+    "Capital letters work.",
+];
+
+fn type_without_a_frame(rt: &mut Runtime<App>, text: &str) {
+    for ch in text.chars() {
+        rt.key(KeyEvent {
+            key: Key::Text(ch.to_string()),
+            mods: Mods {
+                shift: ch.is_uppercase(),
+                ..Mods::default()
+            },
+        });
+    }
+    settle(rt, 3);
+}
+
+fn focused_editor(rt: &Runtime<App>, key: &str) -> bool {
+    rt.elements()
+        .iter()
+        .any(|e| e.focused && e.edit_range.is_some() && e.path.contains(key))
+}
+
 const REVERSE_TAB: Mods = Mods {
     shift: true,
     alt: false,

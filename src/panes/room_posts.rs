@@ -525,6 +525,14 @@ pub(crate) fn can_write(s: &App, which: impl Which, pane: u64) -> bool {
     send::writable(s, which, pane).is_some()
 }
 
+/// The writable room whose pane draws its message box, not a notice for a pending room.
+pub(crate) fn typing_room(s: &App, which: impl Which, pane: u64) -> Option<Room> {
+    let room = send::writable(s, which, pane)?;
+    let held = s.windows.get(which).panes.room_list.held();
+    let pending = held.and_then(|id| s.data.room_pending_creates.entry(&s.data.rooms, id));
+    (rules::before_room(&s.data.rooms, true).is_none() && pending.is_none()).then_some(room)
+}
+
 /// Where Room pane `pane` of the first window, the one a test opens, is
 /// scrolled.
 #[cfg(test)]

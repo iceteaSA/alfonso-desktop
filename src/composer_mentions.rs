@@ -49,7 +49,7 @@ impl BoxAt {
     }
 
     /// The field the list edits, as the window `which` edits it.
-    fn edit<'a>(&self, s: &'a mut App, which: impl Which) -> Option<&'a mut TextEdit> {
+    pub(crate) fn edit<'a>(&self, s: &'a mut App, which: impl Which) -> Option<&'a mut TextEdit> {
         match self {
             Self::Room { pane, room } => room_posts::mention_edit(s, which, *pane, room),
             Self::Chat { agent, .. } => {
@@ -66,6 +66,12 @@ impl BoxAt {
             Self::Chat { agent, .. } => s.keep_chat_draft(which, agent),
             Self::Ask { ask, field } => ask_dialog::keep_mention(s, which, ask, *field),
         }
+    }
+
+    pub(crate) fn edited(&self, s: &mut App, which: impl Which) {
+        self.keep(s, which);
+        changed(s, which, self);
+        crate::chat::slash::edited(s, which, self);
     }
 
     /// Passes the window's edit of the field on to the shared draft, which
@@ -165,12 +171,8 @@ pub(crate) fn is_open(s: &App, which: impl Which, at: &BoxAt) -> bool {
 /// both text and caret changes so a list never completes a stale range.
 pub(crate) fn watch(area: TextArea, at: BoxAt) -> TextArea {
     let selection = at.clone();
-    area.on_change(move |s: &mut App, tx| {
-        at.keep(s, tx.window_key());
-        changed(s, tx.window_key(), &at);
-        crate::chat::slash::edited(s, tx.window_key(), &at);
-    })
-    .on_input_selection(move |s: &mut App, tx| changed(s, tx.window_key(), &selection))
+    area.on_change(move |s: &mut App, tx| at.edited(s, tx.window_key()))
+        .on_input_selection(move |s: &mut App, tx| changed(s, tx.window_key(), &selection))
 }
 
 /// The wrapper whose key anchors the names and whose blur dismisses them.

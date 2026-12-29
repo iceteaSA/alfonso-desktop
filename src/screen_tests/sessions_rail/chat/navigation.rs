@@ -79,7 +79,8 @@ fn chord(rig: &mut Rig, key: char, shift: bool) {
 /// Gives pane `pane` the keyboard and starts the mode there.
 #[track_caller]
 fn start_on(rig: &mut Rig, pane: u64) {
-    focus(&mut rig.rt, &pane_key(pane));
+    rig.rt.update(|_, tx| tx.focus(pane_key(pane), true));
+    rig.frames(2);
     letter(rig, "w");
     assert_eq!(mode(rig), Some(pane), "w didn't start on the pane");
 }

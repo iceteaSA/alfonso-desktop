@@ -443,6 +443,9 @@ fn preview_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) -> bool {
     if !start && layout_mode::key(s, ev, tx) {
         return true;
     }
+    if !start && chat::pointer_typing::key(s, ev, tx) {
+        return true;
+    }
     if panes::settings::editor_key(s, ev, tx) {
         return true;
     }

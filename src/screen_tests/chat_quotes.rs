@@ -45,6 +45,175 @@ fn reply(rt: &Runtime<App>) -> rune::ElementInfo {
         .expect("the recorded chat reply is drawn")
 }
 
+#[test]
+fn letters_after_click_in_chat_go_to_the_draft() {
+    use crate::state::FIRST;
+    use crate::views::{Component, Node};
+
+    for initial in ["", "Existing draft: "] {
+        for (case, words) in AFTER_CLICK_WORDS.into_iter().enumerate() {
+            let (mut rt, agent) = chat_window((1100., 900.));
+            rt.update(|s, tx| {
+                s.set_shown_root(Node::Group {
+                    id: 1,
+                    agent: agent.clone(),
+                    root: Box::new(Node::Pane {
+                        id: PANE,
+                        component: Component::Chat,
+                        tabs: vec![Component::Chat, Component::Work],
+                        chat_detail: None,
+                    }),
+                });
+                s.chat_sends = Some(Vec::new());
+                tx.blur();
+            });
+            settle(&mut rt, 3);
+            if !initial.is_empty() {
+                focus_message_box(&mut rt);
+                press_text(&mut rt, initial);
+                press_key(&mut rt, Key::Home);
+                press_key(&mut rt, Key::Escape);
+            } else {
+                press_key(&mut rt, Key::Tab);
+            }
+            assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+            let tree = rt.state.view_of(FIRST).root.clone();
+            let [x, y, _, _] = rect_of(&rt, &pane_key(PANE)).unwrap();
+            let at = match case {
+                1 => [x + 12., y + 14., 0., 0.],
+                2 => [x + 12., reply(&rt).rect[1], 0., 0.],
+                _ => reply(&rt).rect,
+            };
+            click(&mut rt, at);
+            assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+            type_without_a_frame(&mut rt, words);
+            assert_eq!(draft(&rt, &agent).after.text, format!("{initial}{words}"));
+            assert!(draft(&rt, &agent).quotes.is_empty());
+            assert!(focused_editor(&rt, &words_key(PANE, &agent)));
+            assert_eq!(rt.state.view_of(FIRST).root, tree);
+            assert!(!rt.state.windows.first().layout.on);
+            assert!(rt.state.windows.first().dialog.is_none());
+            assert!(rt.state.chat_sends.as_ref().unwrap().is_empty());
+        }
+    }
+}
+
+#[test]
+fn letters_after_click_selecting_text_keep_copy_and_then_type() {
+    let (mut rt, agent) = chat_window((1100., 900.));
+    let at = reply(&rt).rect;
+    click(&mut rt, at);
+    click(&mut rt, at);
+    let selected = rt
+        .selection()
+        .expect("double click selects a word")
+        .text()
+        .to_owned();
+    let clipboard = rune::clipboard::memory();
+    rt.use_clipboard(&clipboard);
+    press_with(
+        &mut rt,
+        Key::Command('c'),
+        Mods {
+            cmd: true,
+            ctrl: !cfg!(target_os = "macos"),
+            logo: cfg!(target_os = "macos"),
+            ..Mods::default()
+        },
+    );
+    assert_eq!(clipboard.content().unwrap().text(), selected);
+    assert_eq!(rt.selection().unwrap().text(), selected);
+    press_text(&mut rt, "q");
+    assert_eq!(draft(&rt, &agent).after.text, "q");
+    assert!(draft(&rt, &agent).quotes.is_empty());
+    assert!(rt.selection().is_none());
+
+    press_with(
+        &mut rt,
+        Key::Command('z'),
+        Mods {
+            cmd: true,
+            ctrl: !cfg!(target_os = "macos"),
+            logo: cfg!(target_os = "macos"),
+            ..Mods::default()
+        },
+    );
+    assert_eq!(draft(&rt, &agent).after.text, "");
+}
+
+#[test]
+fn letters_after_click_do_not_promote_a_waiting_send() {
+    let (mut rt, agent) = super::chat_keys::waiting();
+    let [x, y, _, _] = rect_of(&rt, &pane_key(PANE)).unwrap();
+    click(&mut rt, [x + 12., y + 14., 0., 0.]);
+    assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+    *rt.state.windows.first_mut().gate = Gate::settled(crate::gate::now(&rt.state));
+    queue_physical_key(&mut rt, Key::Text("s".into()).into(), true, false);
+    type_without_a_frame(&mut rt, "o what");
+    assert_eq!(draft(&rt, &agent).after.text, "so what");
+    assert!(super::chat_keys::promotions(&rt).is_empty());
+}
+
+#[test]
+fn letters_after_click_then_an_arrow_or_escape_are_chat_commands() {
+    let (mut rt, agent) = chat_window((1100., 900.));
+    let at = reply(&rt).rect;
+    click(&mut rt, at);
+    press_key(&mut rt, Key::Up);
+    press_text(&mut rt, "q");
+    assert_eq!(draft(&rt, &agent).quotes[0].quote, REPLY);
+    assert_eq!(draft(&rt, &agent).after.text, "");
+
+    let field = rect_of(&rt, &words_key(PANE, &agent)).unwrap();
+    click(&mut rt, field);
+    assert!(focused_editor(&rt, &words_key(PANE, &agent)));
+    press_key(&mut rt, Key::Escape);
+    assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+    press_text(&mut rt, "q");
+    assert_eq!(draft(&rt, &agent).quotes.len(), 2);
+}
+
+#[test]
+fn letters_after_tab_still_change_chat_level_layout_and_tab() {
+    use crate::state::FIRST;
+    use crate::views::{Component, Node};
+
+    let (mut rt, agent) = chat_window((1100., 900.));
+    rt.update(|s, tx| {
+        s.set_shown_root(Node::Group {
+            id: 1,
+            agent: agent.clone(),
+            root: Box::new(Node::Pane {
+                id: PANE,
+                component: Component::Chat,
+                tabs: vec![Component::Chat, Component::Work],
+                chat_detail: None,
+            }),
+        });
+        tx.blur();
+    });
+    settle(&mut rt, 3);
+    press_key(&mut rt, Key::Tab);
+    assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+    let get_level = |rt: &Runtime<App>| rt.state.chat_reader(FIRST, PANE, &agent).unwrap().level;
+    press_text(&mut rt, "1");
+    assert_eq!(get_level(&rt), Level::Conversation);
+    press_text(&mut rt, "2");
+    assert_eq!(get_level(&rt), Level::Activity);
+    press_text(&mut rt, "w");
+    assert!(rt.state.windows.first().layout.on);
+    let [x, y, _, _] = rect_of(&rt, &pane_key(PANE)).unwrap();
+    click(&mut rt, [x + 12., y + 56., 0., 0.]);
+    press_text(&mut rt, "w");
+    assert!(!rt.state.windows.first().layout.on);
+    press_key(&mut rt, Key::Tab);
+    press_text(&mut rt, "t");
+    assert_eq!(
+        rt.state.view_of(FIRST).root.pane_tabs(PANE).unwrap().0,
+        Component::Work
+    );
+}
+
 fn focused_inside(rt: &Runtime<App>, key: &str) -> bool {
     rt.elements()
         .iter()

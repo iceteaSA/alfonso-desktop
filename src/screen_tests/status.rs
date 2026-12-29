@@ -98,6 +98,38 @@ fn recorded_chat() -> (Runtime<App>, String) {
 }
 
 #[test]
+fn letters_after_click_are_not_commands_in_the_status_bar() {
+    let (mut rt, agent) = recorded_chat();
+    super::chat_shortcuts::give_a_model(&mut rt, &agent);
+    let before = words(&rt);
+    let commands = [["q", "Quote"], ["s", "Send now"], ["m", "Model"]];
+    for command in commands {
+        assert!(
+            before.windows(2).any(|pair| pair == command),
+            "{command:?}: {before:?}"
+        );
+    }
+    let [x, y, _, _] = super::rect_of(&rt, &pane_key(2)).unwrap();
+    super::click(&mut rt, [x + 12., y + 12., 0., 0.]);
+    assert_eq!(keyboard_at(&rt), Some(pane_key(2)));
+    let after = words(&rt);
+    for command in commands.into_iter().chain([["g", "Jump to a pane"]]) {
+        assert!(
+            !after.windows(2).any(|pair| pair == command),
+            "{command:?}: {after:?}"
+        );
+    }
+    assert!(
+        after.windows(2).any(|pair| pair == ["↑↓", "Move"]),
+        "{after:?}"
+    );
+    assert!(
+        after.windows(2).any(|pair| pair == ["Tab", "Next pane"]),
+        "{after:?}"
+    );
+}
+
+#[test]
 fn status_bar_names_the_chat_letters_in_the_pane_and_its_typing_keys_in_the_message_box() {
     let (mut rt, _) = recorded_chat();
     let letters: Vec<_> = [

@@ -64,7 +64,7 @@ What one press authorises on each control, and each case that goes again by itse
 
 `App` holds the daemon's data, the pages, drafts and settings once for all windows. `WindowState` holds what one window shows: its page, dialogs, cursors, scroll positions, input gate. A draw reads `InWindow`, the app and the one window it draws. A press in one window never lets through what another shows, and a dialog that acts on one thing is open in one window at most.
 
-Views are data (`crates/core/src/views/`). Where a pane sits, for the arrow keys, comes from that tree, never from painted bounds. Single-letter keys work only while a pane has the keyboard, so typing never triggers them.
+Views are data (`crates/core/src/views/`). The arrow keys use pane positions from that tree, not from the screen. Single-letter commands require pane focus. After a click in a Chat or Room pane, letters go to its message box. Use a navigation key to get the pane commands again.
 
 ## Rune
 

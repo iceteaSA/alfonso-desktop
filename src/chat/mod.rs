@@ -51,6 +51,7 @@ pub(crate) mod moving;
 pub(crate) mod needs_program;
 pub(crate) mod origin;
 pub mod pane;
+pub(crate) mod pointer_typing;
 pub(crate) mod quick;
 pub(crate) mod quick_deleted;
 mod reply_target;

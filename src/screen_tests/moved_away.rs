@@ -93,6 +93,24 @@ fn draft(w: &Paired) -> String {
 }
 
 #[test]
+fn letters_after_click_do_nothing_if_the_chat_has_no_message_box() {
+    let (mut w, pane) = typing();
+    moves(&mut w);
+    w.until("the chat has only its notice", |rt| {
+        rect_of(rt, &notice_key(pane)).is_some()
+    });
+    let before = w.rt.state.view_of(FIRST).root.clone();
+    let [x, y, _, _] = rect_of(&w.rt, &crate::holder::pane_key(pane)).unwrap();
+    click(&mut w.rt, [x + 12., y + 16., 0., 0.]);
+    assert_eq!(keyboard_at(&w.rt), Some(crate::holder::pane_key(pane)));
+    super::type_without_a_frame(&mut w.rt, "we expect a limit here");
+    assert_eq!(w.rt.state.view_of(FIRST).root, before);
+    assert!(!w.rt.state.windows.first().layout.on);
+    assert!(w.rt.state.windows.first().dialog.is_none());
+    assert_eq!(draft(&w), DRAFT);
+}
+
+#[test]
 fn a_notice_as_high_as_the_box_takes_its_place_and_nothing_is_sent() {
     let (mut w, pane) = typing();
     let agent = w.agent.clone();
