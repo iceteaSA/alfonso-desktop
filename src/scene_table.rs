@@ -47,6 +47,7 @@ pub(crate) fn picture_scenes() -> &'static [Scene] {
         panes::stats::scenes::SCENES,
         dialog::presence_scenes::SCENES,
         dialog::restart::scenes::SCENES,
+        dialog::close_alfonso::SCENES,
         dialog::add_phone::scenes::SCENES,
         crate::module_health::scenes::RESTARTED,
         crate::module_health::scenes::TRUST,

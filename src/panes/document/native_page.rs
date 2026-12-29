@@ -337,12 +337,9 @@ fn kept<'a>(kept: &'a HashMap<u64, (Id, Request)>, id: &Id) -> Option<&'a Reques
 
 fn cover(s: &App, which: impl Which, id: &Id, question: bool) -> rules::Cover {
     let reader = matches!(id, Id::Reader { .. });
-    let dialog = s
-        .windows
-        .get(which)
-        .dialog
-        .as_ref()
-        .is_some_and(|dialog| match id {
+    let window = s.windows.get(which);
+    let dialog = window.close_question.is_some()
+        || window.dialog.as_ref().is_some_and(|dialog| match id {
             Id::Document(serial) => document_in(dialog).is_none_or(|view| view.serial != *serial),
             // Every dialog stands over the panes.
             Id::Reader { .. } => true,

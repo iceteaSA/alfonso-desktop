@@ -44,6 +44,7 @@ pub(crate) mod budget;
 pub(crate) mod call;
 pub(crate) mod call_words;
 pub(crate) mod choose_model;
+pub(crate) mod close_alfonso;
 pub(crate) mod command_sheet;
 pub(crate) mod connection_rules;
 pub(crate) mod context_part;
@@ -688,6 +689,10 @@ impl Head {
     }
 
     fn draw(self, s: &App, width: f32) -> El {
+        self.draw_with_close(s, width, None)
+    }
+
+    fn draw_with_close(self, s: &App, width: f32, close: Option<El>) -> El {
         let p = &s.palette;
         if self.field {
             return row()
@@ -707,11 +712,13 @@ impl Head {
         let replacing = self.title_replacement.is_some();
         let has_commands = !replacing && !self.commands.is_empty();
         let height = self.height(width);
-        let close = if self.close_last {
-            el().size(CLOSE_SIZE, CLOSE_SIZE).a11y_hidden()
-        } else {
-            self.close(s)
-        };
+        let close = close.unwrap_or_else(|| {
+            if self.close_last {
+                el().size(CLOSE_SIZE, CLOSE_SIZE).a11y_hidden()
+            } else {
+                self.close(s)
+            }
+        });
         let subtitle = self.subtitle_content.or_else(|| {
             self.subtitle.map(|line| {
                 // A line may name the computer something is on, whose id stays.

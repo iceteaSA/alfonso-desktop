@@ -360,7 +360,18 @@ fn a_quit_keeps_a_half_written_reply_once_the_first_window_has_closed() {
         assert!(!saved().contains("Half a thou"), "only the quit saves it");
 
         if by_closing {
+            assert!(!rt.request_close_window(&second));
+            assert!(
+                !saved().contains("Half a thou"),
+                "a deferred close saves nothing"
+            );
             assert!(rt.request_close_window(&second));
+        } else {
+            assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Defer);
+            assert!(
+                !saved().contains("Half a thou"),
+                "a deferred quit saves nothing"
+            );
         }
         assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Quit);
         assert!(

@@ -446,6 +446,7 @@ fn poll_window(s: &mut App, tx: &mut Tx) -> bool {
     let notice_expired = crate::pages::expire_notice(s, tx);
     let cache_help = crate::panes::cache::poll_help(s, tx.window_key(), tx.clock());
     let changed = s.poll(tx);
+    let close_question = crate::dialog::close_alfonso::poll(s, tx);
     // A full review's standing, and its reading once a frame completed it.
     let changed = crate::source::approval_key::presence_ui::review_gate::poll(s, tx) || changed;
     // A Settings page that depends on the Remote Builds answer opens only
@@ -460,6 +461,7 @@ fn poll_window(s: &mut App, tx: &mut Tx) -> bool {
     keep_least_size(s, tx);
     crate::panes::sign_ins::poll(s, tx)
         || changed
+        || close_question
         || status_page
         || permission_card
         || ran_command

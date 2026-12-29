@@ -484,6 +484,224 @@ fn closing_the_last_window_beside_a_hidden_main_window_quits() {
     );
 }
 
+const KEEP_OPEN: &str = "close-keep-open";
+const CLOSE_ANYWAY: &str = "close-anyway";
+const DISMISS_CLOSE: &str = "close-question-dismiss";
+
+#[test]
+fn close_question_names_files_settings_recording_and_the_form_it_covers() {
+    use crate::screen_tests::{click, rect_of, settle, top_of};
+    use alfonso_core::app_update::Unfinished;
+
+    let mut rt = started();
+    let agent = crate::rail::order(&rt.state.model, None)[0].id.clone();
+    rt.update(|s, _| {
+        crate::panes::settings::scene(s, crate::panes::settings::Scene::Changed);
+        crate::dialog::restart::scenes::record(s);
+        let file = alfonso_core::attachments::stage("notes.txt", b"notes".to_vec()).unwrap();
+        s.composer_mut(&agent)
+            .unwrap()
+            .files_mut()
+            .staged
+            .push(file);
+        crate::dialog::new_room::open(s, A);
+    });
+    settle(&mut rt, 3);
+    rt.update(|_, tx| tx.focus("room-title", false));
+    rt.key(KeyEvent::from(Key::Text("An unsaved room".into())));
+    settle(&mut rt, 2);
+    assert!(top_of(&rt, "An unsaved room").is_some());
+    let unfinished = [
+        Unfinished::Recording,
+        Unfinished::Settings,
+        Unfinished::Files,
+        Unfinished::Form,
+    ];
+    assert_eq!(crate::unfinished::list(&rt.state), unfinished);
+
+    for answer in [None, Some(Key::Enter), Some(Key::Escape)] {
+        assert_eq!(rt.request_close(), rune::CloseResponse::Defer);
+        settle(&mut rt, 3);
+        assert!(rt.shell_request.is_none());
+        assert!(top_of(&rt, "Close Alfonso?").is_some());
+        for one in unfinished {
+            assert!(top_of(&rt, one.words()).is_some(), "{one:?}");
+        }
+        let tree = rt.accessibility_tree();
+        for (key, label) in [(KEEP_OPEN, "Keep open"), (CLOSE_ANYWAY, "Close anyway")] {
+            let (_, node) = tree
+                .nodes
+                .iter()
+                .find(|(_, node)| node.author_id() == Some(key))
+                .unwrap();
+            assert_eq!(node.role(), rune::accesskit::Role::Button);
+            assert_eq!(node.label(), Some(label));
+        }
+        if let Some(key) = answer {
+            assert!(
+                rt.elements().iter().any(|el| {
+                    el.focused && !el.exiting && el.key.as_deref() == Some(KEEP_OPEN)
+                })
+            );
+            rt.key(KeyEvent::from(key));
+        } else {
+            let close = rect_of(&rt, DISMISS_CLOSE).unwrap();
+            click(&mut rt, close);
+        }
+        settle(&mut rt, 3);
+        assert!(rt.shell_request.is_none());
+        assert!(rect_of(&rt, KEEP_OPEN).is_none());
+        assert!(matches!(
+            &*rt.state.windows.first().dialog,
+            Some(crate::dialog::Dialog::NewRoom(_))
+        ));
+        assert!(top_of(&rt, "An unsaved room").is_some());
+        assert_eq!(crate::unfinished::list(&rt.state), unfinished);
+    }
+}
+
+#[test]
+fn close_question_tracks_work_and_goes_away_without_closing() {
+    use crate::screen_tests::{rect_of, settle, top_of};
+    use alfonso_core::app_update::Unfinished;
+
+    let mut rt = started();
+    let agent = crate::rail::order(&rt.state.model, None)[0].id.clone();
+    rt.update(|s, _| crate::dialog::restart::scenes::record(s));
+    assert_eq!(rt.request_close(), rune::CloseResponse::Defer);
+    settle(&mut rt, 3);
+    assert!(top_of(&rt, Unfinished::Recording.words()).is_some());
+    rt.update(|s, _| {
+        s.voice.forget_for_test(&crate::voice::VoiceBox::Chat {
+            agent: agent.clone(),
+        });
+        let file = alfonso_core::attachments::stage("notes.txt", b"notes".to_vec()).unwrap();
+        s.composer_mut(&agent)
+            .unwrap()
+            .files_mut()
+            .staged
+            .push(file);
+    });
+    settle(&mut rt, 3);
+    assert!(top_of(&rt, Unfinished::Recording.words()).is_none());
+    assert!(top_of(&rt, Unfinished::Files.words()).is_some());
+    rt.update(|s, _| s.composer_mut(&agent).unwrap().files_mut().staged.clear());
+    settle(&mut rt, 3);
+    assert!(rect_of(&rt, CLOSE_ANYWAY).is_none());
+    assert!(rt.shell_request.is_none());
+    assert_eq!(rt.request_close(), rune::CloseResponse::Close);
+    assert!(rt.window_closed());
+}
+
+#[test]
+fn close_question_asks_only_when_the_last_window_closes_and_only_once() {
+    let mut rt = started();
+    rt.update(crate::windows::new_window);
+    let b = only_shared(&rt);
+    rt.update(|s, _| crate::dialog::restart::scenes::record(s));
+    assert_eq!(rt.request_close(), rune::CloseResponse::Close);
+    assert!(!rt.request_close_window(&b));
+    rt.with_window(&b, |window| {
+        crate::screen_tests::settle(window, 3);
+        assert!(crate::screen_tests::rect_of(window, CLOSE_ANYWAY).is_some());
+    })
+    .unwrap();
+    assert!(rt.request_close_window(&b));
+    assert_eq!(rt.shell_request, Some(Shell::Quit));
+}
+
+#[test]
+fn close_question_never_blocks_session_end_or_an_unspecified_quit() {
+    use rune::{QuitReason, QuitResponse};
+
+    for (reason, asking) in [
+        (QuitReason::SessionEnd, false),
+        (QuitReason::SessionEnd, true),
+        (QuitReason::Unknown, false),
+    ] {
+        let mut rt = started();
+        rt.update(|s, _| crate::dialog::restart::scenes::record(s));
+        if asking {
+            assert_eq!(rt.request_close(), rune::CloseResponse::Defer);
+        }
+        assert_eq!(rt.request_quit(reason), QuitResponse::Quit);
+        assert!(rt.quitted());
+    }
+}
+
+#[test]
+fn close_question_names_work_in_progress_and_allows_a_user_quit() {
+    use crate::dialog::update::scenes::{RESTARTING, RUN, run};
+    use crate::screen_tests::{click, rect_of, settle, top_of};
+    use alfonso_core::app_update::Unfinished;
+    use rune::{QuitReason, QuitResponse};
+
+    for work in [Unfinished::SetupRuns, Unfinished::Update] {
+        let mut rt = started();
+        rt.update(|s, _| match work {
+            Unfinished::SetupRuns => crate::dialog::setup::scenes::window(s, "setup-progress"),
+            Unfinished::Update => run(s, RUN, RESTARTING, None, &[]),
+            _ => unreachable!(),
+        });
+        assert_eq!(rt.request_quit(QuitReason::User), QuitResponse::Defer);
+        settle(&mut rt, 3);
+        assert!(top_of(&rt, work.words()).is_some());
+        let close = rect_of(&rt, CLOSE_ANYWAY).unwrap();
+        click(&mut rt, close);
+        assert_eq!(rt.shell_request, Some(Shell::Quit));
+    }
+}
+
+#[test]
+fn close_question_keyboard_confirmation_saves_the_last_windows_place_and_drafts() {
+    use crate::screen_tests::settle;
+
+    let folder = Folder::new("close-question");
+    let mut rt = started_in(Some(&folder.0));
+    rt.update(crate::windows::new_window);
+    let b = only_shared(&rt);
+    assert_eq!(rt.request_close(), rune::CloseResponse::Close);
+    rt.update(|s, _| crate::dialog::restart::scenes::record(s));
+    assert!(!rt.request_close_window(&b));
+
+    let draft = folder.0.join(alfonso_core::drafts::FILE);
+    let rail_open = folder.records()[0].rail_open.unwrap();
+    rt.with_window(&b, |window| {
+        settle(window, 3);
+        let focused = |window: &Runtime<App>| {
+            window
+                .elements()
+                .iter()
+                .any(|el| el.focused && !el.exiting && el.key.as_deref() == Some(CLOSE_ANYWAY))
+        };
+        for _ in 0..6 {
+            if focused(window) {
+                break;
+            }
+            window.key(KeyEvent::from(Key::Tab));
+            settle(window, 1);
+        }
+        assert!(focused(window), "Tab reaches Close anyway");
+        window.update(|s, tx| {
+            *s.windows.get_mut(tx.window_key()).rail_open = !rail_open;
+            *s.drafts = crate::drafts::DraftsFile::open(Some(&folder.0));
+            s.drafts.set_text("chat", "Draft at close".into());
+        });
+        assert_eq!(folder.records()[0].rail_open, Some(rail_open));
+        assert!(!draft.exists());
+        window.key(KeyEvent::from(Key::Enter));
+        window.frame(0.);
+    })
+    .unwrap();
+    assert_eq!(rt.shell_request, Some(Shell::Quit));
+    assert_eq!(folder.records()[0].rail_open, Some(!rail_open));
+    assert!(
+        std::fs::read_to_string(draft)
+            .unwrap()
+            .contains("Draft at close")
+    );
+}
+
 #[test]
 fn each_windows_system_title_follows_its_page_also_when_another_window_renames_or_closes_it() {
     let title = |rt: &Runtime<App>, number: u64| {

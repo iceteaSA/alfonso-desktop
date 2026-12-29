@@ -638,8 +638,7 @@ fn the_button_of_the_page_lets_a_waiting_version_in() {
     }
 }
 
-/// A quit by hand goes through at once, whatever Alfonso waits for, and opens
-/// nothing.
+/// A quit by hand asks once if work would be lost. It never opens Alfonso again.
 #[test]
 fn the_person_can_quit_by_hand_in_every_state() {
     type Before = fn(&mut App);
@@ -661,7 +660,18 @@ fn the_person_can_quit_by_hand_in_every_state() {
             &[None]
         };
         for &answer in answers {
-            let mut rt = window();
+            let _ = crate::state::OPTIONS.set(crate::state::Options {
+                sample: true,
+                ..crate::state::Options::default()
+            });
+            let mut rt = crate::placement::start(
+                crate::app(),
+                crate::placement::WindowFile::default(),
+                &[],
+                false,
+            )
+            .headless_runtime((1280., 800.), rune::Env::new(false, 1.));
+            settle(&mut rt, 2);
             rt.update(|s, _| before(s));
             let asked = restart(&mut rt);
             if asked.count() == 1 {
@@ -672,12 +682,24 @@ fn the_person_can_quit_by_hand_in_every_state() {
                 settle(&mut rt, 3);
             }
             assert!(!quits(&rt), "{name}, {answer:?}");
+            if !crate::unfinished::list(&rt.state).is_empty() {
+                assert_eq!(
+                    rt.request_quit(rune::QuitReason::User),
+                    rune::QuitResponse::Defer,
+                    "{name}, {answer:?}"
+                );
+                assert!(!rt.quitted(), "{name}, {answer:?}");
+            }
             assert_eq!(
                 rt.request_quit(rune::QuitReason::User),
                 rune::QuitResponse::Quit,
                 "{name}, {answer:?}"
             );
-            assert_eq!(by_hand(&mut rt), None, "{name}, {answer:?}");
+            assert_eq!(
+                rt.state.window_place.last_step.next_for_test(),
+                None,
+                "{name}, {answer:?}"
+            );
         }
     }
 }

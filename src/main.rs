@@ -303,7 +303,8 @@ pub fn view(s: &App, cx: &mut Cx<App>) -> El {
 /// those changes land at once across the window; hover and selection
 /// colours still ease. The root also gives every selectable text beneath it
 /// the app's selection colour, so none falls back to Rune's faint default.
-fn root(s: &state::InWindow, body: El, layer: Vec<El>) -> El {
+fn root(s: &state::InWindow, body: El, mut layer: Vec<El>) -> El {
+    layer.extend(dialog::close_alfonso::draw(s));
     let root = history_mouse(
         rune_kit::root(body, layer)
             .selection_color_within(s.palette.text_selection)

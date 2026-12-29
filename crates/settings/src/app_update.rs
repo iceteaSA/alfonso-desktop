@@ -241,6 +241,10 @@ pub fn question(version: &str, unfinished: &[Unfinished]) -> Vec<String> {
     lines
 }
 
+pub const CLOSE_TITLE: &str = "Close Alfonso?";
+pub const KEEP_OPEN: &str = "Keep open";
+pub const CLOSE_ANYWAY: &str = "Close anyway";
+
 /// "Updated to 0.1.1", on the status bar after the first start of a newer
 /// version.
 pub fn updated(version: &str) -> String {

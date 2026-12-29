@@ -1071,3 +1071,25 @@ fn a_sign_in_under_way_keeps_alfonso_open_after_a_restart() {
         |rt| rt.update(|s, _| s.panes.sign_ins.vault = Default::default()),
     );
 }
+
+#[test]
+fn a_sign_in_under_way_survives_dismissing_the_close_question() {
+    let mut rt = window();
+    press(&mut rt, &row_key(1, Section::AiModels, "test-account"));
+    start_row(&mut rt, "test-account", "sign-in-again");
+    rt.update(|s, tx| {
+        assert_eq!(
+            crate::placement::close_requested(s, tx),
+            rune::CloseResponse::Defer
+        );
+    });
+    crate::screen_tests::settle(&mut rt, 3);
+    let line = alfonso_core::app_update::Unfinished::SignIn.words();
+    assert!(drawn(&rt, line));
+    rt.key(KeyEvent::from(Key::Escape));
+    crate::screen_tests::settle(&mut rt, 3);
+    assert!(!drawn(&rt, line));
+    assert!(sign_ins::under_way(&rt.state));
+    assert_eq!(writes(), [WriteKind::Start]);
+    assert!(rt.shell_request.is_none());
+}

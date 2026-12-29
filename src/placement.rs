@@ -915,6 +915,7 @@ pub(crate) fn start(
         .on_window(move |window| *first_slot.borrow_mut() = Some(window.clone()))
         .keep_running()
         .on_close_request(close_requested)
+        .on_quit_request_with_reason(quit_requested)
         .on_close(close_or_quit)
         .on_quit(quit)
         .maximized(first.maximized)
@@ -1060,6 +1061,40 @@ fn end_live(s: &mut App) {
 }
 
 pub(crate) fn close_requested(s: &mut App, tx: &mut rune::Tx) -> rune::CloseResponse {
+    use crate::dialog::close_alfonso::{self, Request};
+
+    if s.windows.iter().count() == 1
+        && let Some(window) = s.windows.id(tx.window_key())
+        && !rune::quitting()
+        && !rune::session_ending()
+        && close_alfonso::ask(s, window, Request::Close, tx)
+    {
+        return rune::CloseResponse::Defer;
+    }
+    prepare_close(s, tx);
+    rune::CloseResponse::Close
+}
+
+fn quit_requested(s: &mut App, reason: rune::QuitReason, tx: &mut rune::Tx) -> rune::QuitResponse {
+    use crate::dialog::close_alfonso::{self, Request};
+
+    // Unknown can be an outside termination with no recognized reason.
+    // Ask only for a known user request, so an OS exit never has to wait.
+    if reason == rune::QuitReason::User
+        && close_alfonso::ask(s, s.last_used_window(), Request::Quit, tx)
+    {
+        rune::QuitResponse::Defer
+    } else {
+        rune::QuitResponse::Quit
+    }
+}
+
+pub(crate) fn close_anyway(s: &mut App, tx: &mut rune::Tx) {
+    prepare_close(s, tx);
+    tx.close_window();
+}
+
+fn prepare_close(s: &mut App, tx: &mut rune::Tx) {
     let key = key_of(tx);
     let key = key.as_deref();
     if s.windows.has(key) {
@@ -1072,7 +1107,6 @@ pub(crate) fn close_requested(s: &mut App, tx: &mut rune::Tx) -> rune::CloseResp
         s.window_place
             .close_requested(number, &showing, measure, write);
     }
-    rune::CloseResponse::Close
 }
 
 #[cfg(test)]
