@@ -822,6 +822,7 @@ impl WindowState {
             reset_focus_return,
             hint_due,
             dialog,
+            close_question,
             import049,
             hire_away,
             covered_dialogs,
