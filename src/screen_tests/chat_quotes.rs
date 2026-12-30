@@ -161,6 +161,18 @@ fn letters_after_click_in_work_can_cycle_through_chat() {
 }
 
 #[test]
+fn letters_after_click_and_escape_are_commands_again() {
+    let (mut rt, agent) = chat_window((1100., 900.));
+    let at = reply(&rt).rect;
+    click(&mut rt, at);
+    press_key(&mut rt, Key::Escape);
+    assert_eq!(keyboard_at(&rt), Some(pane_key(PANE)));
+    press_text(&mut rt, "q");
+    assert_eq!(draft(&rt, &agent).quotes.len(), 1);
+    assert!(draft(&rt, &agent).after.text.is_empty());
+}
+
+#[test]
 fn letters_after_click_selecting_text_keep_copy_and_then_type() {
     let (mut rt, agent) = chat_window((1100., 900.));
     let at = reply(&rt).rect;

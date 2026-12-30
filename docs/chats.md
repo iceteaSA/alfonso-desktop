@@ -12,7 +12,7 @@ Click an answer, the pane header or the space next to a message. The next letter
 
 After a click, Chinese, Japanese or Korean input methods do not compose the first letter because that letter gives the message box focus.
 
-Use Tab, Escape from the message box, or a pane shortcut to put keyboard focus on the pane. The pane's letter commands then work. Use the arrow keys after a click to get the commands again. The same rules apply to a quick session's Chat pane and to a Room pane.
+Use Tab, Escape from the message box, or a pane shortcut to put keyboard focus on the pane. The pane's letter commands then work. Use Escape or the arrow keys after a click to get the commands again. The same rules apply to a quick session's Chat pane and to a Room pane.
 
 ## Stored pictures
 

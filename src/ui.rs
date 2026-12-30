@@ -141,6 +141,9 @@ pub(crate) fn hear_key(s: &mut App, ev: &KeyEvent, tx: &mut Tx) {
     note_key(ev);
     if navigates(ev) {
         s.pointer_leads(tx.window_key(), false);
+    } else if matches!(ev.key, Key::Escape) {
+        // Escape moves no ring, but the pane's letters are commands again.
+        s.clicked(tx.window_key(), false);
     }
     if !s.windows.has(tx.window_key()) {
         return;
